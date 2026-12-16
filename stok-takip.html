@@ -2,7 +2,9 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Evdek Stok Yönetimi</title>
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--ink:#1d2330;--mut:#667085;--line:#e3e6eb;--acc:#1f5eff;--acc2:#e8efff;--ok:#127a46;--okb:#e6f5ec;--warn:#9a5b00;--warnb:#fff4e0;--err:#b42318;--errb:#fdecea;--info:#335;--infob:#eef1f6}
@@ -13,12 +15,25 @@ header h1{font-size:17px;margin:0;font-weight:650}
 #fileStatus{font-size:12.5px;padding:4px 10px;border-radius:20px;background:#ffffff22}
 #fileStatus.ok{background:#1f8f55}#fileStatus.bad{background:#c2410c}
 header .sp{flex:1}
-nav{display:flex;flex-wrap:wrap;gap:2px;background:#fff;border-bottom:1px solid var(--line);padding:0 12px}
-nav button{border:0;background:none;padding:11px 12px;font:inherit;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
-nav button.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
-nav .bdg{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--line);color:var(--ink);font-size:11px;text-align:center}
-nav .bdg.w{background:var(--warnb);color:var(--warn)}
-nav .nsep{width:1px;background:var(--line);margin:9px 6px;flex:none}
+#navwrap{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 3px #0000000d}
+#groups{display:flex;gap:4px;padding:6px 12px 0;align-items:flex-end}
+#groups button{border:0;background:none;font:inherit;color:var(--mut);cursor:pointer;padding:9px 14px 10px;border-radius:9px 9px 0 0;display:inline-flex;align-items:center;gap:7px;font-weight:550;white-space:nowrap}
+#groups button .gi{font-size:16px;line-height:1}
+#groups button:hover{color:var(--ink);background:#f3f5f8}
+#groups button.on{color:var(--acc);background:var(--acc2)}
+#groups .gsp{flex:1}
+#groups .prim{color:#7c3aed;font-weight:600}
+#groups .gb{display:inline-block;min-width:8px;height:8px;border-radius:50%;background:#e8590c}
+#groups .gb[hidden]{display:none}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;background:var(--acc2)}
+#tabs[data-one]{display:none}
+#tabs button{display:none;border:1px solid #c9d6f5;background:#fff;padding:5px 12px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;border-radius:16px;white-space:nowrap;align-items:center}
+#tabs button.vis{display:inline-flex}
+#tabs button:hover{border-color:var(--acc)}
+#tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+#tabs .bdg{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--line);color:var(--ink);font-size:11px;text-align:center}
+#tabs .bdg.w{background:var(--warnb);color:var(--warn)}
+#tabs button.on .bdg{background:#ffffff33;color:#fff}
 main{padding:16px 18px;max-width:1500px;margin:0 auto}
 section{display:none}section.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
@@ -71,6 +86,44 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .help li{margin-bottom:4px}
 code{background:#f0f2f5;padding:0 4px;border-radius:3px}
 @media(max-width:700px){main{padding:12px}.mapgrid{grid-template-columns:1fr}}
+/* ===== Telefon / dar ekran ===== */
+@media(max-width:760px){
+ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ header{padding:8px 12px;gap:6px 10px}
+ header h1{font-size:15.5px}
+ #fileStatus{font-size:11.5px;padding:3px 8px;order:3;width:100%;text-align:center}
+ #refInfo{font-size:11.5px;opacity:.85}
+ #navwrap{box-shadow:none}
+ #groups{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);box-shadow:0 -2px 10px #0000001a;padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:0;align-items:stretch}
+ #groups button{flex:1;flex-direction:column;gap:2px;padding:6px 2px;border-radius:10px;font-size:11px;font-weight:500;min-width:0;position:relative}
+ #groups button .gi{font-size:20px}
+ #groups button.on{background:var(--acc2)}
+ #groups .gsp{display:none}
+ #groups .gb{position:absolute;top:5px;left:calc(50% + 8px)}
+ #groups .prim .gl{font-size:11px}
+ #tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:8px 10px}
+ #tabs::-webkit-scrollbar{display:none}
+ #tabs button{flex:none;padding:7px 14px;font-size:14px}
+ main{padding:10px}
+ .card{padding:12px;border-radius:9px;overflow-x:auto}
+ .card h2{font-size:15px}
+ .grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+ .kpi{padding:10px 12px}.kpi .v{font-size:18px}
+ button.b,label.b{padding:9px 12px;min-height:40px}
+ button.sm,.rchip{min-height:34px}
+ input[type=text],input[type=number],input[type=date],select{font-size:16px;padding:8px}
+ input[type=text]{max-width:100%}
+ .row{gap:8px}
+ .tw{max-height:none;-webkit-overflow-scrolling:touch}
+ .tw table{font-size:12.5px}
+ th,td{padding:6px 7px}
+ #modal{padding:10px 6px}
+ #modal .box{padding:14px 12px;border-radius:10px}
+ #toast{left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom))}
+ #toast div{max-width:none}
+ .drop{padding:14px;font-size:13px}
+}
+@media print{#navwrap,#groups{display:none!important}body{padding-bottom:0}}
 </style>
 </head>
 <body>
@@ -80,24 +133,30 @@ code{background:#f0f2f5;padding:0 4px;border-radius:3px}
   <span class="sp"></span>
   <span class="small" id="refInfo"></span>
 </header>
-<nav id="tabs">
-  <button data-t="ozet">Özet</button>
-  <button data-t="urun">Ürünler</button>
-  <button data-t="marka">Marka / Kategori</button>
-  <button data-t="tuk">Tükenmek üzere<span class="bdg w" id="bTuk" hidden></span></button>
-  <span class="nsep"></span>
-  <button data-t="kamp">Kampanya<span class="bdg" id="bCamp" hidden></span></button>
-  <button data-t="sonuc">Kampanya sonuçları</button>
-  <span class="nsep"></span>
-  <button data-t="eksi">Eksi stok &amp; maliyet<span class="bdg w" id="bNeg" hidden></span></button>
-  <button data-t="duz">Stok düzenlemeleri</button>
-  <button data-t="uyari">Uyarılar<span class="bdg w" id="bWarn" hidden></span></button>
-  <span class="nsep"></span>
-  <button data-t="veri" class="on">Veriler</button>
-  <button data-t="ayar">Ayarlar</button>
-  <span class="nsep"></span>
-  <button id="goPrim" style="color:#7c3aed;font-weight:600" title="Prim takip uygulamasına geç; prim uygulaması şifre sorar (Shift ile tıklayınca adresi değiştirebilirsiniz)">🔒 Prim uygulaması</button>
+<div id="navwrap">
+<nav id="groups">
+  <button data-g="ozet"><span class="gi">📊</span><span class="gl">Özet</span></button>
+  <button data-g="stok"><span class="gi">📦</span><span class="gl">Stok</span><span class="gb" hidden></span></button>
+  <button data-g="kamp"><span class="gi">🏷️</span><span class="gl">Kampanya</span><span class="gb" hidden></span></button>
+  <button data-g="kont"><span class="gi">⚠️</span><span class="gl">Kontrol</span><span class="gb" hidden></span></button>
+  <button data-g="veri"><span class="gi">⚙️</span><span class="gl">Veri &amp; Ayar</span></button>
+  <span class="gsp"></span>
+  <button id="goPrim" class="prim" title="Prim takip uygulamasına geç; prim uygulaması şifre sorar (Shift ile tıklayınca adresi değiştirebilirsiniz)"><span class="gi">🔒</span><span class="gl">Prim</span></button>
 </nav>
+<nav id="tabs">
+  <button data-t="ozet" data-g="ozet">Özet</button>
+  <button data-t="urun" data-g="stok">Ürünler</button>
+  <button data-t="marka" data-g="stok">Marka / Kategori</button>
+  <button data-t="tuk" data-g="stok">Tükenmek üzere<span class="bdg w" id="bTuk" hidden></span></button>
+  <button data-t="kamp" data-g="kamp">Kampanya<span class="bdg" id="bCamp" hidden></span></button>
+  <button data-t="sonuc" data-g="kamp">Kampanya sonuçları</button>
+  <button data-t="eksi" data-g="kont">Eksi stok &amp; maliyet<span class="bdg w" id="bNeg" hidden></span></button>
+  <button data-t="duz" data-g="kont">Stok düzenlemeleri</button>
+  <button data-t="uyari" data-g="kont">Uyarılar<span class="bdg w" id="bWarn" hidden></span></button>
+  <button data-t="veri" data-g="veri" class="on">Veriler</button>
+  <button data-t="ayar" data-g="veri">Ayarlar</button>
+</nav>
+</div>
 <main>
 <section id="s-veri" class="on"></section>
 <section id="s-marka"></section>
@@ -252,6 +311,9 @@ function merge(a,b){
 let DB=emptyDB();
 let fileHandle=null,fileMod=0,dirty=false,saving=false,saveTimer=null,lastSaved=null,pendingHandle=null;
 const FS_OK=typeof window.showOpenFilePicker==='function';
+const MOBILE=!FS_OK&&(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent)));
+let memTimer=null;
+function rememberLocal(){if(FS_OK) return;clearTimeout(memTimer);memTimer=setTimeout(()=>{try{kvSet('mdb',JSON.stringify(DB));}catch(e){}},400);}
 const PC=(()=>{let n=lsGet('evdek-stok-pc','');if(!n){n='Bilgisayar-'+Math.random().toString(36).slice(2,6).toUpperCase();lsSet('evdek-stok-pc',n);}return n;})();
 let pcName=PC;
 
@@ -286,7 +348,7 @@ async function connectHandle(h){
   DB=hadLocal?merge(DB,remote):remote;
   fileHandle=h;fileMod=f.lastModified;pendingHandle=null;await kvSet('handle',h);
   if(hadLocal) await writeFile();
-  toast('Veri dosyası bağlandı: '+h.name);refresh();autoTab();
+  toast('Veri dosyası bağlandı: '+h.name);refresh();autoTab();satisOtoSonra();
 }
 async function writeFile(force){
   if(!fileHandle) return;
@@ -303,7 +365,7 @@ async function writeFile(force){
   finally{saving=false;renderFileStatus();}
   return merged;
 }
-function persist(){dirty=true;renderFileStatus();bulutSonra();clearTimeout(saveTimer);if(fileHandle) saveTimer=setTimeout(()=>writeFile().then(m=>refresh(!m)),500);}
+function persist(){dirty=true;rememberLocal();renderFileStatus();bulutSonra();satisOtoSonra();clearTimeout(saveTimer);if(fileHandle) saveTimer=setTimeout(()=>writeFile().then(m=>refresh(!m)),500);}
 async function checkRemote(){
   if(!fileHandle||saving||dirty) return;
   try{
@@ -326,6 +388,7 @@ function renderFileStatus(){
   const el=$('#fileStatus');
   if(fileHandle){el.className='ok';el.textContent='Veri dosyası: '+fileHandle.name+(saving?' · kaydediliyor…':dirty?' · kaydedilecek':lastSaved?' · kaydedildi '+lastSaved.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'');}
   else if(bulutAnahtar){el.className=bulutHata?'bad':'ok';el.textContent='Bulut kopyası (şifreli)'+(bulutHata?' · hata — Veriler sekmesine bakın':bulutDurum?' · '+bulutDurum:bulutSon?' · eşitlendi '+bulutSon.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'');}
+  else if(!FS_OK&&Object.keys(DB.reports||{}).length){el.className='';el.textContent=(MOBILE?'Telefon':'Bu tarayıcı')+': kopyadan görüntüleniyor';}
   else{el.className='bad';el.textContent='Veri bağlı değil — buraya dokunup bulut eşitlemeyi açın';}
   el.style.cursor='pointer';el.onclick=()=>{$('#tabs [data-t=veri]').click();setTimeout(()=>{const k=$('#bulutKart');if(k) k.scrollIntoView({behavior:'smooth',block:'start'});},60);};
 }
@@ -891,7 +954,24 @@ function refresh(quiet){
   const nT=R.tuk?R.tuk.length:0;const bt=$('#bTuk');bt.hidden=!nT;bt.textContent=nT;
   if(!quiet) ({veri:rVeri,ozet:rOzet,urun:rUrun,marka:rMarka,tuk:rTuk,kamp:rKamp,sonuc:rSonuc,eksi:rEksi,duz:rDuz,uyari:rUyari,ayar:rAyar})[TAB]();
 }
-function switchTab(t){TAB=t;$$('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$$('main section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));refresh();}
+function switchTab(t){TAB=t;$$('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$$('main section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));syncNav(t);refresh();if(window.scrollY>0) window.scrollTo(0,0);}
+/* Gruplu menü: üst satırda gruplar, altında seçili grubun sekmeleri; telefonda gruplar alt çubukta */
+const GROUP_LAST={};
+function syncNav(t){
+  const btn=$(`#tabs button[data-t="${t}"]`);const g=btn?btn.dataset.g:'veri';GROUP_LAST[g]=t;
+  $$('#groups button[data-g]').forEach(b=>b.classList.toggle('on',b.dataset.g===g));
+  const subs=$$('#tabs button');subs.forEach(b=>b.classList.toggle('vis',b.dataset.g===g));
+  const nav=$('#tabs');if(subs.filter(b=>b.dataset.g===g).length<2) nav.setAttribute('data-one','');else nav.removeAttribute('data-one');
+  if(btn&&btn.scrollIntoView&&nav.scrollWidth>nav.clientWidth) btn.scrollIntoView({block:'nearest',inline:'center'});
+}
+function syncGroupBadges(){
+  $$('#groups button[data-g]').forEach(gb=>{const dot=$('.gb',gb);if(!dot) return;
+    const warn=$$(`#tabs button[data-g="${gb.dataset.g}"] .bdg.w`).some(s=>!s.hidden&&s.textContent.trim()&&s.textContent.trim()!=='0');
+    dot.hidden=!warn;});
+}
+$$('#groups button[data-g]').forEach(b=>b.onclick=()=>{tabChosen=true;const g=b.dataset.g;const first=$(`#tabs button[data-g="${g}"]`);switchTab(GROUP_LAST[g]||(first&&first.dataset.t)||'veri');});
+try{new MutationObserver(syncGroupBadges).observe($('#tabs'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});}catch(e){}
+syncNav('veri');
 let tabChosen=false;
 $$('#tabs button').forEach(b=>b.onclick=()=>{tabChosen=true;switchTab(b.dataset.t);});
 function autoTab(){if(!tabChosen&&TAB==='veri'&&R&&!R.empty) switchTab('ozet');}
@@ -910,7 +990,7 @@ function rVeri(){
     <button class="b ${fileHandle||pendingHandle?'':'p'}" id="fOpen">Var olan veri dosyasını aç</button>
     <button class="b" id="fNew">Yeni veri dosyası oluştur</button>
     ${fileHandle?`<button class="b" id="fChk">Şimdi yenile</button>`:''}</div>`
-   :`<div class="al w"><b>Bu tarayıcı dosyaya doğrudan kaydetmeyi desteklemiyor.</b>Google Chrome kullanın. Geçici çözüm: değişikliklerden sonra veri dosyasını indirip ortak klasöre koyun.</div>`}
+   :`<div class="al w"><b>${MOBILE?'Telefon/tablette veri dosyasına doğrudan kaydedilemez.':'Bu tarayıcı dosyaya doğrudan kaydetmeyi desteklemiyor.'}</b>${MOBILE?'Görüntülemek için aşağıdaki <b>Kopyadan veri ekle</b> ile Drive › Evdek Stok › <code>stok-verileri.json</code> dosyasını seçin; telefon son açılan kopyayı hatırlar. Rapor yükleme ve kampanya değişikliklerini bilgisayarda yapın — telefonda yapılanlar ortak dosyaya gitmez.':'Google Chrome kullanın. Geçici çözüm: değişikliklerden sonra veri dosyasını indirip ortak klasöre koyun.'}</div>`}
    <div class="row" style="margin-top:10px"><button class="b sm" id="fDl">Veri dosyasının kopyasını indir</button>
     <label class="b sm">Kopyadan veri ekle<input type="file" id="fUp" accept=".json" hidden></label>
     <label class="small">Bu bilgisayarın adı <input type="text" id="pcName" value="${esc(pcName)}" style="width:160px"></label></div>
@@ -1442,7 +1522,7 @@ function campBarHTML(){
    <div class="row" style="gap:6px;flex-wrap:wrap"><span class="small" style="font-weight:600">Kampanyalar:</span>
     ${A.map(c=>{const st=campStateOf(c);const on=C&&c.id===C.id;return `<button class="b sm${on?' p':''}" data-cp="${esc(c.id)}" title="${esc(c.bas?fdate(c.bas):'')}${c.bit?' – '+esc(fdate(c.bit)):''}">${esc(c.ad)} <span style="opacity:.75">(${campCount(c.id)})</span> <span class="tag ${st.cls}" style="margin-left:2px">${esc(st.t)}</span></button>`;}).join('')||'<span class="small mut">Henüz kampanya yok.</span>'}
     <button class="b sm" id="cpNew">+ Yeni kampanya</button></div>
-   <div class="row" style="gap:6px"><button class="b sm" id="cpSatis" style="color:#1e7a46;font-weight:600" title="Kampanya adı, tarihleri, stok kodu ve indirim oranı / kampanya fiyatı satış ekranına gider. Maliyet gönderilmez.">Satış ekranına gönder</button><button class="b sm" id="cpPrim" title="Gerek yok: bu bilgi aynı bilgisayardaki prim uygulamasına kendiliğinden geçer. Yalnızca prim uygulaması başka bir bilgisayardaysa bu dosyayı indirip orada yükleyin.">Prim için dosya indir</button><button class="b sm" id="cpArc"${AR.length?'':' disabled'}>Arşiv (${AR.length})</button></div></div>
+   <div class="row" style="gap:6px"><button class="b sm" id="cpSatis" style="color:#1e7a46;font-weight:600" title="Satış fiyatları ve aktif kampanyalar satış uygulamasına gider (normalde kendiliğinden gider). Maliyet gönderilmez.">Satış uygulamasına şimdi gönder</button><button class="b sm" id="cpPrim" title="Gerek yok: bu bilgi aynı bilgisayardaki prim uygulamasına kendiliğinden geçer. Yalnızca prim uygulaması başka bir bilgisayardaysa bu dosyayı indirip orada yükleyin.">Prim için dosya indir</button><button class="b sm" id="cpArc"${AR.length?'':' disabled'}>Arşiv (${AR.length})</button></div><div class="small mut" id="satisOtoDurum" style="margin-top:6px">${satisOtoMetin()}</div></div>
   <div id="cpForm" class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;${CAMP_UI.form?'':'display:none'}">
    <input type="text" id="cpAd" placeholder="Kampanya adı (ör. Tencere Haftası)" style="width:220px">
    <label class="small">Başlangıç <input type="date" id="cpBas"></label><label class="small">Bitiş <input type="date" id="cpBit"></label>
@@ -1499,7 +1579,7 @@ function bindCampBar(){
     CAMP_UI.form=false;persist();refresh();toast(msg);};
   $('#cpArc').onclick=()=>{CAMP_UI.arsiv=!CAMP_UI.arsiv;refresh();};
   $('#cpPrim').onclick=exportPrimBridge;
-  $('#cpSatis').onclick=satisEkraninaGonder;
+  $('#cpSatis').onclick=()=>satisOtoGonder(true);
   const C=curCamp();
   if(C){$('#cpEAd').onchange=e=>{const v=e.target.value.trim();if(!v) return;DB.camps[C.id]={...C,ad:v,updatedAt:nowIso()};persist();refresh();};
     $('#kBas').onchange=e=>{DB.camps[C.id]={...DB.camps[C.id],bas:e.target.value,updatedAt:nowIso()};persist();refresh();};
@@ -1548,6 +1628,47 @@ async function satisEkraninaGonder(){
     if(!r.ok){if(/yönetici/.test(j.message||'')) lsSet(SATIS_OTURUM,'null');throw new Error(j.message||('Hata '+r.status));}
     toast(`Satış ekranına gönderildi: ${j.kampanya} kampanya, ${j.urun} ürün.`);
   }catch(e){toast('Satış ekranına gönderilemedi: '+e.message,'err');}
+}
+
+/* Satış uygulamasına otomatik eşitleme: satış fiyatı (stok raporundan) + aktif kampanyalar. Maliyet gönderilmez. */
+let satisOto={son:null,durum:'',hata:'',zam:null,calis:false};
+function satisOtoImza(){if(!R||R.empty) return '';const pk=satisKampanyaPaketi();return R.ref+'|'+R.P.length+'|'+JSON.stringify(pk).length+'|'+JSON.stringify(pk).split('').reduce((a,c)=>(a*31+c.charCodeAt(0))|0,0);}
+function satisOtoMetin(){const o=satisOto;
+  if(o.calis) return 'Satış uygulaması: '+(o.durum||'gönderiliyor…');
+  if(o.hata) return '<span style="color:var(--err)">Satış uygulamasına gönderilemedi: '+esc(o.hata)+'</span>';
+  if(o.son) return 'Satış uygulaması: fiyatlar ve kampanyalar kendiliğinden gönderildi ('+o.son.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+(o.durum?' · '+esc(o.durum):'')+').';
+  return 'Stok raporu yüklendiğinde ya da kampanya değiştiğinde fiyatlar ve kampanyalar satış uygulamasına kendiliğinden gider.';}
+function satisOtoGoster(){const el=$('#satisOtoDurum');if(el) el.innerHTML=satisOtoMetin();}
+function satisOtoSonra(){clearTimeout(satisOto.zam);satisOto.zam=setTimeout(()=>satisOtoGonder(false),8000);}
+async function satisOtoGonder(elle){
+  if(satisOto.calis||!R||R.empty) return;
+  const imza=satisOtoImza();if(!elle&&imza===lsGet('evdek-satis-oto-imza','')) return;
+  let t;try{t=await blToken();}catch(e){if(elle){t=await satisToken();if(!t) return;}else return;}
+  satisOto.calis=true;satisOto.hata='';satisOto.durum='fiyatlar okunuyor…';satisOtoGoster();
+  try{
+    const H={apikey:SATIS_SB_KEY,Authorization:'Bearer '+t};
+    const eski=new Map();
+    for(let i=0;;i+=1000){const r=await fetch(`${SATIS_SB_URL}/rest/v1/fiyatlar?select=kart_kodu,satis_fiyati,indirimli_fiyat,guncelleme&order=kart_kodu&offset=${i}&limit=1000`,{headers:H});
+      if(!r.ok) throw new Error('fiyatlar okunamadı ('+r.status+')');const j=await r.json();j.forEach(x=>eski.set(x.kart_kodu,x));if(j.length<1000) break;}
+    const yak=(a,b)=>a!=null&&b!=null&&Math.abs(+a-+b)<0.005,now=new Date().toISOString(),deg=[];
+    for(const p of R.P){if(p.priceSrc!=='Stok raporu') continue;const f=Math.round((+p.price||0)*100)/100;if(!(f>0)||!p.kod) continue;const e=eski.get(p.kod);
+      if(!e){deg.push({kart_kodu:p.kod,satis_fiyati:f,indirimli_fiyat:null,guncelleme:now});continue;}
+      if(e.guncelleme&&String(e.guncelleme).slice(0,10)>R.ref) continue; // rapordan daha yeni fiyat (elle girilmiş ya da sonra yüklenmiş) korunur
+      const ind=e.indirimli_fiyat!=null&&+e.indirimli_fiyat>0?+e.indirimli_fiyat:null;
+      if(ind!=null&&yak(f,ind)&&+e.satis_fiyati>=ind) continue;           // indirimli fiyat hâlâ geçerli
+      if(yak(f,e.satis_fiyati)){if(ind!=null&&ind<+e.satis_fiyati) deg.push({kart_kodu:p.kod,satis_fiyati:f,indirimli_fiyat:null,guncelleme:now});continue;} // indirim kalkmış
+      deg.push({kart_kodu:p.kod,satis_fiyati:f,indirimli_fiyat:null,guncelleme:now});}
+    for(let i=0;i<deg.length;i+=500){satisOto.durum=`fiyatlar gönderiliyor ${i}/${deg.length}…`;satisOtoGoster();
+      const r=await fetch(`${SATIS_SB_URL}/rest/v1/fiyatlar?on_conflict=kart_kodu`,{method:'POST',headers:{...H,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(deg.slice(i,i+500))});
+      if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||('fiyat yazılamadı '+r.status));}}
+    satisOto.durum='kampanyalar gönderiliyor…';satisOtoGoster();
+    const r=await fetch(`${SATIS_SB_URL}/rest/v1/rpc/kampanyalari_yukle`,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({p:satisKampanyaPaketi()})});
+    const j=await r.json().catch(()=>({}));if(!r.ok) throw new Error(j.message||('kampanya yazılamadı '+r.status));
+    lsSet('evdek-satis-oto-imza',imza);satisOto.son=new Date();
+    satisOto.durum=`${nf0.format(deg.length)} fiyat güncellendi, ${j.kampanya||0} kampanya / ${j.urun||0} ürün`;
+    if(elle) toast('Satış uygulamasına gönderildi: '+satisOto.durum+'.');
+  }catch(e){satisOto.hata=e.message;if(elle) toast('Satış uygulamasına gönderilemedi: '+e.message,'err');}
+  finally{satisOto.calis=false;satisOtoGoster();}
 }
 
 /* Köprü: prim uygulaması için kampanya / tasfiye ürün listesi (fiyat, maliyet yok) */
@@ -2385,9 +2506,12 @@ async function bulutBaslat(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&bulutAnahtar) bulutEsitle(true);});
 (async function init(){
+  if(!FS_OK){
+    try{const s=await kvGet('mdb');if(s){DB=normalizeDB(JSON.parse(s));}}catch(e){}
+    refresh();autoTab();bulutBaslat();return;
+  }
   refresh();autoTab();
-  bulutBaslat();
-  if(!FS_OK) return;
+  bulutBaslat();setTimeout(satisOtoSonra,4000);
   const h=await kvGet('handle');
   if(h){
     try{
