@@ -34,6 +34,10 @@
     document.addEventListener("click", function(ev){ if (!w.contains(ev.target)) m.classList.add("h"); });
     w.appendChild(m); w.appendChild(b); document.body.appendChild(w);
     yetki(m);
+    window.evdekMenuYenile = function(){
+      [].forEach.call(m.querySelectorAll("a[data-k]"), function(e){ e.style.display = "none"; });
+      yetki(m);
+    };
   }
   function goster(m, yonetici){
     [].forEach.call(m.querySelectorAll("a[data-k]"), function(e){
