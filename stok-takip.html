@@ -18,7 +18,7 @@ header .sp{flex:1}
 #navwrap{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 3px #0000000d}
 #groups{display:flex;gap:4px;padding:6px 12px 0;align-items:flex-end}
 #groups button{border:0;background:none;font:inherit;color:var(--mut);cursor:pointer;padding:9px 14px 10px;border-radius:9px 9px 0 0;display:inline-flex;align-items:center;gap:7px;font-weight:550;white-space:nowrap}
-#groups button .gi{font-size:16px;line-height:1}
+#groups button .gi{font-size:16px;line-height:1;display:inline-flex}#groups button .gi svg{width:18px;height:18px}
 #groups button:hover{color:var(--ink);background:#f3f5f8}
 #groups button.on{color:var(--acc);background:var(--acc2)}
 #groups .gsp{flex:1}
@@ -97,6 +97,7 @@ code{background:#f0f2f5;padding:0 4px;border-radius:3px}
  #groups{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);box-shadow:0 -2px 10px #0000001a;padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:0;align-items:stretch}
  #groups button{flex:1;flex-direction:column;gap:2px;padding:6px 2px;border-radius:10px;font-size:11px;font-weight:500;min-width:0;position:relative}
  #groups button .gi{font-size:20px}
+ #groups button .gi svg{width:22px;height:22px}
  #groups button.on{background:var(--acc2)}
  #groups .gsp{display:none}
  #groups .gb{position:absolute;top:5px;left:calc(50% + 8px)}
@@ -135,13 +136,13 @@ code{background:#f0f2f5;padding:0 4px;border-radius:3px}
 </header>
 <div id="navwrap">
 <nav id="groups">
-  <button data-g="ozet"><span class="gi">📊</span><span class="gl">Özet</span></button>
-  <button data-g="stok"><span class="gi">📦</span><span class="gl">Stok</span><span class="gb" hidden></span></button>
-  <button data-g="kamp"><span class="gi">🏷️</span><span class="gl">Kampanya</span><span class="gb" hidden></span></button>
-  <button data-g="kont"><span class="gi">⚠️</span><span class="gl">Kontrol</span><span class="gb" hidden></span></button>
-  <button data-g="veri"><span class="gi">⚙️</span><span class="gl">Veri &amp; Ayar</span></button>
+  <button data-g="ozet"><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-6"/></svg></span><span class="gl">Özet</span></button>
+  <button data-g="stok"><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="gl">Stok</span><span class="gb" hidden></span></button>
+  <button data-g="kamp"><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg></span><span class="gl">Kampanya</span><span class="gb" hidden></span></button>
+  <button data-g="kont"><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span><span class="gl">Kontrol</span><span class="gb" hidden></span></button>
+  <button data-g="veri"><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span><span class="gl">Veri &amp; Ayar</span></button>
   <span class="gsp"></span>
-  <button id="goPrim" class="prim" title="Prim takip uygulamasına geç; prim uygulaması şifre sorar (Shift ile tıklayınca adresi değiştirebilirsiniz)"><span class="gi">🔒</span><span class="gl">Prim</span></button>
+  <button id="goPrim" class="prim" title="Prim takip uygulamasına geç; prim uygulaması şifre sorar (Shift ile tıklayınca adresi değiştirebilirsiniz)"><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span class="gl">Prim</span></button>
 </nav>
 <nav id="tabs">
   <button data-t="ozet" data-g="ozet">Özet</button>
@@ -1522,7 +1523,7 @@ function campBarHTML(){
    <div class="row" style="gap:6px;flex-wrap:wrap"><span class="small" style="font-weight:600">Kampanyalar:</span>
     ${A.map(c=>{const st=campStateOf(c);const on=C&&c.id===C.id;return `<button class="b sm${on?' p':''}" data-cp="${esc(c.id)}" title="${esc(c.bas?fdate(c.bas):'')}${c.bit?' – '+esc(fdate(c.bit)):''}">${esc(c.ad)} <span style="opacity:.75">(${campCount(c.id)})</span> <span class="tag ${st.cls}" style="margin-left:2px">${esc(st.t)}</span></button>`;}).join('')||'<span class="small mut">Henüz kampanya yok.</span>'}
     <button class="b sm" id="cpNew">+ Yeni kampanya</button></div>
-   <div class="row" style="gap:6px"><button class="b sm" id="cpSatis" style="color:#1e7a46;font-weight:600" title="Satış fiyatları ve aktif kampanyalar satış uygulamasına gider (normalde kendiliğinden gider). Maliyet gönderilmez.">Satış uygulamasına şimdi gönder</button><button class="b sm" id="cpPrim" title="Gerek yok: bu bilgi aynı bilgisayardaki prim uygulamasına kendiliğinden geçer. Yalnızca prim uygulaması başka bir bilgisayardaysa bu dosyayı indirip orada yükleyin.">Prim için dosya indir</button><button class="b sm" id="cpArc"${AR.length?'':' disabled'}>Arşiv (${AR.length})</button></div><div class="small mut" id="satisOtoDurum" style="margin-top:6px">${satisOtoMetin()}</div></div>
+   <div class="row" style="gap:6px"><button class="b sm" id="cpPrim" title="Gerek yok: bu bilgi aynı bilgisayardaki prim uygulamasına kendiliğinden geçer. Yalnızca prim uygulaması başka bir bilgisayardaysa bu dosyayı indirip orada yükleyin.">Prim için dosya indir</button><button class="b sm" id="cpArc"${AR.length?'':' disabled'}>Arşiv (${AR.length})</button></div></div>
   <div id="cpForm" class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;${CAMP_UI.form?'':'display:none'}">
    <input type="text" id="cpAd" placeholder="Kampanya adı (ör. Tencere Haftası)" style="width:220px">
    <label class="small">Başlangıç <input type="date" id="cpBas"></label><label class="small">Bitiş <input type="date" id="cpBit"></label>
@@ -1533,7 +1534,10 @@ function campBarHTML(){
    <label class="small">Dönem <input type="date" id="kBas" value="${esc(C.bas||'')}"> – <input type="date" id="kBit" value="${esc(C.bit||'')}"></label>
    <span style="flex:1"></span><button class="b sm" id="cpClose">Kapat ve arşivle</button><button class="b sm d" id="cpDel">Sil</button></div>`:''}
   ${CAMP_UI.arsiv&&AR.length?archiveHTML(AR):''}
-  <p class="small mut" style="margin:8px 0 0">Aynı anda birden fazla kampanya yürütebilirsiniz; her birinin ürünleri, dönemi ve çıktıları ayrıdır. Bir ürün aynı anda tek kampanyada olabilir. Ürünler sekmesinde birden fazla kampanya varsa "ekle" düğmesinin yanından hangisine ekleneceğini seçersiniz.</p></div>`;
+  <p class="small mut" style="margin:8px 0 0">Aynı anda birden fazla kampanya yürütebilirsiniz; her birinin ürünleri, dönemi ve çıktıları ayrıdır. Bir ürün aynı anda tek kampanyada olabilir. Ürünler sekmesinde birden fazla kampanya varsa "ekle" düğmesinin yanından hangisine ekleneceğini seçersiniz.</p>
+  <div class="row" style="gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);align-items:center;flex-wrap:wrap">
+   <div class="small mut" id="satisOtoDurum" style="flex:1;min-width:200px">${satisOtoMetin()}</div>
+   <button class="b sm" id="cpSatis" title="Satış fiyatları ve aktif kampanyalar satış uygulamasına gider (normalde kendiliğinden gider). Maliyet gönderilmez."><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>Satış uygulamasına gönder</button></div></div>`;
 }
 function archiveHTML(AR){
   return `<div style="margin-top:12px"><h3 style="margin:0 0 6px;font-size:14px">Arşivlenen kampanyalar</h3><div class="tw"><table class="mini"><tr><th>Kampanya</th><th>Dönem</th><th class="n">Ürün</th><th class="n">Satılan</th><th class="n">Eriyen sermaye</th><th>Kapanış</th><th></th></tr>
