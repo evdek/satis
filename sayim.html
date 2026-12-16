@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Stok Sayım</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root { --bg:#f3f3f1; --card:#fff; --ink:#2b2b2a; --mut:#7b7b77; --pri:#373736; --ok:#1e7a46; --bad:#b3261e; --warn:#a15c00; --line:#e3e3df; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif; letter-spacing:.1px; background:var(--bg); color:var(--ink); font-size:16px; }
+  header { background:#fff; color:var(--ink); border-bottom:1px solid var(--line); padding:10px 14px; display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:5; }
+  header h1 { font-size:13px; margin:0; flex:1; display:flex; align-items:center; gap:10px; font-weight:400; color:var(--mut); text-transform:uppercase; letter-spacing:2px; }
+  header h1 img { height:24px; display:block; }
+  header h1 .sep { width:1px; height:18px; background:var(--line); }
+  #torchBtn { display:none; position:absolute; right:8px; top:8px; z-index:6; border:0; border-radius:50%; width:40px; height:40px; font-size:20px; background:rgba(255,255,255,.85); }
+  body.scanning #torchBtn.avail { display:block; }
+  #torchBtn.on { background:#ffd54a; }
+  .card { border:1px solid var(--line); box-shadow:none !important; }
+  header .who { font-size:13px; color:var(--mut); }
+  .dot { width:9px; height:9px; border-radius:50%; background:#aaa; display:inline-block; }
+  .dot.on { background:#4ade80; }
+  nav { display:flex; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:44px; z-index:4; }
+  nav button { flex:1; border:0; background:none; padding:12px 4px; font-size:15px; color:var(--mut); border-bottom:3px solid transparent; }
+  nav button.act { color:var(--pri); border-color:var(--pri); font-weight:600; }
+  main { padding:12px; max-width:640px; margin:0 auto; }
+  .card { background:var(--card); border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.06); }
+  .locs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .locs button, .btn { border:1px solid var(--line); background:#fff; border-radius:10px; padding:12px 8px; font-size:15px; }
+  .locs button.act { background:var(--pri); color:#fff; border-color:var(--pri); font-weight:600; }
+  .btn.pri { background:var(--pri); color:#fff; border-color:var(--pri); font-weight:600; }
+  .btn.ok { background:var(--ok); color:#fff; border-color:var(--ok); font-weight:600; }
+  .btn.bad { color:var(--bad); }
+  .btn:disabled { opacity:.5; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row > * { flex:1; }
+  input[type=text], input[type=number], input[type=search], select { width:100%; padding:12px; font-size:16px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  #reader { width:100%; border-radius:10px; overflow:hidden; background:#000; display:none; }
+  body.scanning #reader { display:block; }
+  .pname { font-size:18px; font-weight:600; margin:0 0 4px; }
+  .meta { color:var(--mut); font-size:13px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; text-align:center; }
+  .stats div { background:var(--bg); border-radius:10px; padding:8px 4px; }
+  .stats b { display:block; font-size:22px; }
+  .stats span { font-size:12px; color:var(--mut); }
+  .pos { color:var(--ok); } .neg { color:var(--bad); } .zero { color:var(--ok); }
+  .qty { display:flex; align-items:center; gap:8px; }
+  .qty button { width:52px; height:52px; font-size:26px; border-radius:10px; border:1px solid var(--line); background:#fff; }
+  .qty input { text-align:center; font-size:22px; font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:7px 4px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  td.n, th.n { text-align:right; white-space:nowrap; }
+  .list-item { padding:10px 0; border-bottom:1px solid var(--line); }
+  .list-item:last-child { border-bottom:0; }
+  .erpbtn { border:1px solid var(--line); cursor:pointer; font:inherit; font-size:12px; margin:4px 4px 0 0; }
+  .erpbtn.on { background:#e7f5ec; color:#1e7a3c; border-color:#bfe3cb; }
+  .tag.warn { background:#fdecea; color:#b3261e; }
+  .fedit td { background:var(--bg); }
+  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:20px; background:var(--bg); color:var(--mut); margin-right:4px; }
+  .alertbox { border-radius:10px; padding:12px 14px; margin-bottom:10px; color:#fff; font-size:15px; }
+  .alertbox.red { background:#c62828; }
+  .alertbox.orange { background:#e67e00; }
+  .line { display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+  .line .nm { flex:1; min-width:0; }
+  .line .nm b { display:block; font-size:15px; overflow:hidden; text-overflow:ellipsis; }
+  .line .tot { font-size:22px; font-weight:700; min-width:44px; text-align:right; }
+  .line.hot { background:#eef6f0; }
+  .line.unk .nm b { color:#c62828; }
+  .lineEdit { padding:8px 0 12px; border-bottom:1px solid var(--line); }
+  @keyframes flashG { 0% { color:#18a04a; transform:scale(1.18); } 75% { color:#18a04a; transform:scale(1); } 100% { color:var(--ink); } }
+  .flash { animation: flashG .6s ease-out; display:inline-block; }
+  input.flash { animation: flashG .6s ease-out; }
+  .qrow { display:flex; gap:6px; align-items:center; margin-top:6px; }
+  .qrow button.pm { width:48px; height:48px; font-size:24px; border-radius:10px; border:1px solid var(--line); background:#fff; flex:none; }
+  .qrow input { text-align:center; font-size:22px; font-weight:700; height:48px; min-width:0; flex:1; }
+  .qrow .btn { height:48px; flex:none; padding:0 14px; }
+  .locedit { display:flex; align-items:center; gap:6px; margin-top:6px; }
+  .locedit span { flex:1; font-size:14px; }
+  .locedit input { width:80px; text-align:center; font-size:18px; font-weight:600; }
+  #sessMini { display:none; padding:10px 12px; font-weight:600; cursor:pointer; }
+  body.scanning #sessFull { display:none; }
+  body.scanning #sessMini { display:block; }
+  body.scanning.showSess #sessFull { display:block; }
+  body.scanning #sessCard { padding:0; }
+  body.scanning.showSess #sessCard { padding:14px; }
+  body.scanning #scanHint, body.scanning #manualRow, body.scanning #searchRes { display:none; }
+  body.scanning #reader { height:28vh; }
+  #reader { position:relative; }
+  #reader video { width:100%; height:100%; object-fit:cover; display:block; }
+  body.scanning #reader::after { content:""; position:absolute; left:8%; right:8%; top:50%; height:2px; background:rgba(255,40,40,.85); box-shadow:0 0 6px rgba(255,0,0,.7); pointer-events:none; z-index:5; }
+  body.scanning #nl-badge-frame { display:none !important; }
+  body.scanning #camCard { padding:8px; }
+  body.scanning .card { margin-bottom:8px; }
+  body.scanning #prodCard .lastbox .meta { font-size:12px; }
+  body.scanning #prodCard .stats span { font-size:11px; }
+  body.scanning #camBtn { padding:8px; }
+  body.scanning #prodCard { padding:10px 12px; }
+  body.scanning #prodCard .pname { font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  body.scanning #prodCard .stats { margin:6px 0; }
+  body.scanning #prodCard .stats div { padding:4px; }
+  body.scanning #prodCard .stats b { font-size:20px; }
+  body.scanning #prodCard .xmeta { display:none; }
+  body.scanning #prodCard .lastbox { margin-top:6px; padding:8px; }
+  .lastbox { background:#eef6f0; border:1px solid #cfe6d6; border-radius:10px; padding:10px; margin-top:12px; }
+  .btn.bad-fill { background:#c62828; color:#fff; border-color:#c62828; font-weight:600; }
+  .warnbox { background:#fff4e0; color:var(--warn); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#222; color:#fff; padding:12px 18px; border-radius:10px; font-size:15px; opacity:0; transition:opacity .2s; z-index:20; max-width:90%; text-align:center; }
+  .toast.show { opacity:.95; }
+  .hidden { display:none !important; }
+  label.chk { display:flex; gap:8px; align-items:center; font-size:15px; margin:8px 0; }
+  .muted { color:var(--mut); font-size:13px; }
+  h2 { font-size:16px; margin:0 0 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><img alt="evdek" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJ4AAAAwBAMAAAASvd7WAAAAG1BMVEU3NzY3NzY3NzY3NzY3NzY3NzY3NzY3NzYAAACI2cd+AAAACXRSTlMA/9hIJGy0kADYr0XNAAAEZElEQVR42u2X228UVRzHP3NmplvA4PwW2sZ4ybQaDJqUQUJNSqOrWDSCZpEaL4G4XILxidaY+G/w4IsPxjXoGwmLik+GrAnwQmK2GrTxthuiRqWQCSq97M2HM2dmdrdEMcannqczv8v3nPP7/uZ7ZixuZTiHrLd7jGPB2uP8u2FLtte4V/zkQfHfjlW8VbxVvP8fz7nlzNzKCgTA5N2nGFxTuXny9hFv/mo5JTTH3p3dNHqye4koYkxERLLTwNjRIx3advQw4MyIiGSDWK+eFBEROdypV5khsIFdX+rn2afm2HR2biGF1/f5NzfgWBGA6w9fzlgLgHtFe79+sQJsrvWHAIxeXbegwL5osi/ABdpBAueGTMBDGo72pci83/hPB+nS1bBQMApMjYxMQt1nCcIkpAEl3Cow8LwHjWnNYQkGR0Z2AT91UjsB2CKSB9glkoUZGUhCZmQAtooMBnERgWGRIwCuiARJ/fbKIIAlcp+5CGQaK31FiPg4ItkgQhfJQkbMko+LbIzxHBEPFAWs77T7QziBQztv4DLg0YJndSe9pa3jcKeenc2n3ocW+KCcEusjSzNHm7pH3GfjWBWO4UZ81HUL11CmU9+jHjPyCn0VUAri6+4T2gEBrnkOsKDI2sQP2CEHUhQY9twSawC1g754P0sQcJqGaYAiz+gzG78H2BBf340Cf0TTCb0v5dFM6l/gYyyYjlevUcdN3kMPqNOXJFSwolkNp6zx9qTdbZoeUb124JZ5NL3eLBCkDecNXiZkN4BT1hVwtgCEKPDCjI7xKy3o2L8L+LXb5gG2AdjfRsV5oKZ34YTUAFo/xGecvX05VwacEnuK+OSL6Z4w7LlRQtsc17qZnloQxOVLv30rK18OoA/a0zfBa+Z5H+DBFPOpUet6LgPsBk6g+fC79bmmVwnTletBSJ0GTW0rwvEBlh+JOupXOL+unitjh+w/Dh7l7v2FAPVtUUIE9cSnFIrATPprMOpjkQIoES0SXuLJSJbHZEPP9+SMZBmWDYAqxx1Oqus/gi26BiF24lkGPksb9NhZROHTyoGqrEBJBRtC6nSn5wHX6EJSgFMwwTmtL25KIhLdrwduqDuhw18BmikBwfSgW6Ke5wyoFvzYjbcEYQOrZOZx+UKgkedMz4laQI0GqEaBVq63Y3/PmzezwHVjfjo6XyPfnTABnIMCoKSbMFCSFcO7EikYdo3eD6WDt4q+ODgoAygUtN7o/s+gHcueMtei83JUjTzL9/YeF4o0coqGD++8OtXhr3vEstfw4fIU2AdKkfcDuLZpX7pId5mVfRvmhxa5VF2X/ixgOARjuJKB6voXqnMw9ZW1AM3XKtyoXvsz8t8Rut9rml+aq9rQWnABqwPvt35zqUF7/BdozQF95/X3xsWhRbATvOainn3RrxSwtH0lzUp05Gx0NHezUaCfvY5oP86KSjx5qJvjgx0UPicicn8u+R+0Xx+OAyb3xXFvxtfJ34ydG++pnvwngX8BVV03Qjr96QwAAAAASUVORK5CYII="><span class="sep"></span>Stok Sayım</h1>
+  <span class="who" id="whoLbl"></span>
+  <button id="soundBtn" title="Okutma sesi" style="background:none;border:0;color:var(--ink);font-size:20px;padding:0 4px">🔊</button>
+  <span class="dot" id="liveDot" title="Canlı bağlantı"></span>
+</header>
+<nav>
+  <button data-tab="say" class="act">Sayım</button>
+  <button data-tab="fark">Farklar</button>
+  <button data-tab="ayar">Ayarlar</button>
+</nav>
+<main>
+  <div id="loading" class="card">Ürünler yükleniyor…</div>
+
+  <!-- SAYIM -->
+  <section id="tab-say" class="hidden">
+    <div class="card" id="sessCard">
+      <div id="sessMini"></div>
+      <div id="sessFull">
+      <div class="meta" style="margin-bottom:4px">Sayım adı</div>
+      <input type="text" id="sessIn" list="sessList" placeholder="Örn. porland1" autocomplete="off" style="margin-bottom:10px;font-weight:600">
+      <datalist id="sessList"></datalist>
+      <div id="sessStatus"></div>
+      <div class="locs" id="locBtns"></div>
+      <div style="margin-top:10px"><a href="#" id="allSessToggle">📋 Tüm sayımlar</a></div>
+      <div id="allSess" class="hidden"></div>
+      </div>
+    </div>
+    <div class="card" id="camCard">
+      <div id="reader"><button id="torchBtn" title="Fener">🔦</button><video id="camVideo" playsinline muted autoplay></video></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn pri" id="camBtn">📷 Kamerayı aç</button>
+      </div>
+      <p class="muted" id="scanHint" style="margin:8px 0 0">Okutulan her ürün otomatik 1 adet eklenir. Elinizdeki toplam farklıysa ürün kartında toplamı yazıp kaydedin.</p>
+      <div class="row" id="manualRow" style="margin-top:6px">
+        <input type="search" id="manual" placeholder="Barkod, kart kodu veya ürün adı" autocomplete="off">
+      </div>
+      <div id="searchRes"></div>
+    </div>
+    <div id="prodCard" class="card hidden"></div>
+    <div class="card" id="myLinesCard">
+      <h2 style="margin:0 0 6px">Saydıklarım <span class="muted" id="linesSum" style="font-weight:400;font-size:14px"></span></h2>
+      <input type="search" id="lineFilter" placeholder="Listede ara (ürün adı, kod, barkod)" autocomplete="off">
+      <div id="myLines"></div>
+    </div>
+  </section>
+
+  <!-- FARKLAR -->
+  <section id="tab-fark" class="hidden">
+    <div class="card">
+      <div class="row">
+        <select id="fSube">
+          <option value="kapaliyol">Evdek Kapalıyol</option>
+          <option value="depo">Evdek Depo</option>
+        </select>
+      </div>
+      <select id="fSess" style="margin-top:8px"><option value="">Tüm sayım adları</option></select>
+      <label class="chk"><input type="checkbox" id="fUncounted"> Sistemde olup hiç sayılmayanları da göster</label>
+      <div class="muted" id="fSummary"></div>
+      <div class="meta" style="margin-top:8px">Excel dosyası seçili sayım adı ve şube adıyla iner (ör. "porland1 - Evdek Kapalıyol"). 1. Kat, Giriş Kat, -1. Kat ve Mağaza Depo → Evdek Kapalıyol, Ana Depo → Evdek Depo.</div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="exportFark">Fark raporu (Excel)</button>
+        <button class="btn ok" id="exportErp">Erp12 aktarım (Excel)</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="copyErp">Erp12 için panoya kopyala</button>
+      </div>
+    </div>
+    <div class="card" id="unknownCard"></div>
+    <div class="card"><div id="farkList"></div></div>
+  </section>
+
+  <!-- AYARLAR -->
+  <section id="tab-ayar" class="hidden">
+    <div class="card">
+      <h2>Sayan kişi</h2>
+      <input type="text" id="nameIn" placeholder="Adınız">
+      <button class="btn pri" style="margin-top:8px;width:100%" id="nameSave">Kaydet</button>
+      <label class="chk" style="margin-top:12px"><input type="checkbox" id="soundChk"> Okutma sesi açık</label>
+      <label class="chk"><input type="checkbox" id="vibChk"> Titreşim açık</label>
+    </div>
+    <div class="card">
+      <h2>Bağlantı</h2>
+      <p class="muted" id="connInfo"></p>
+      <button class="btn" style="width:100%" id="reloadBtn">Verileri yeniden yükle</button>
+    </div>
+    <div class="card">
+      <h2>Ürün listesi yükle</h2>
+      <p class="muted">urunler.csv dosyasını seçin (kart_kodu, barkod, ad, marka, birim, sistem_kapaliyol, sistem_depo, sayim_disi). Aynı kart koduna sahip ürünler güncellenir; sayımlar silinmez.</p>
+      <input type="file" id="prodFile" accept=".csv,.xls,.xlsx">
+      <p class="muted" id="prodUpMsg"></p>
+    </div>
+    <div class="card">
+      <h2>Son sayımlarım</h2>
+      <div id="myRecent"></div>
+    </div>
+  </section>
+</main>
+
+<!-- İlk açılış: isim -->
+<div id="nameModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:30">
+  <div class="card" style="width:90%;max-width:360px">
+    <h2>Sayıma başlamadan</h2>
+    <p class="muted">Adınızı yazın. Her sayım kaydında kimin saydığı görünür.</p>
+    <input type="text" id="nameFirst" placeholder="Adınız">
+    <button class="btn pri" style="margin-top:10px;width:100%" id="nameFirstSave">Başla</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Ayarlar =====
+const SUPABASE_URL = "https://ldjqynrgeoonllapowfl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_qH9evMgfxrPJtJlM6jhf-Q_3r75vLqt";
+const LOKASYONLAR = [
+  { id: "1. Kat",      sube: "kapaliyol", raf: true },
+  { id: "Giriş Kat",   sube: "kapaliyol", raf: true },
+  { id: "-1. Kat",     sube: "kapaliyol", raf: true },
+  { id: "Mağaza Depo", sube: "kapaliyol" },
+  { id: "Ana Depo",    sube: "depo" },
+];
+// 15 Ara öncesi bölüm adları: eski kayıtlar doğru şubeye düşsün
+const ESKI_LOK = { "Mağaza Üst Kat (Raf)": { sube: "kapaliyol", raf: true }, "Mağaza Alt Kat (Raf)": { sube: "kapaliyol", raf: true }, "Depo (Habibler)": { sube: "depo" } };
+const SUBE_ADI = { kapaliyol: "Evdek Kapalıyol", depo: "Evdek Depo" };
+const lokInfo = loc => LOKASYONLAR.find(l => l.id === loc) || ESKI_LOK[loc] || {};
+const subeOf = loc => lokInfo(loc).sube;
+// yeni bölümler + verilen kayıtlarda geçen eski bölüm adları
+const lokIds = (extra = []) => { const ids = LOKASYONLAR.map(l => l.id); for (const x of extra) if (x && !ids.includes(x)) ids.push(x); return ids; };
+
+// ===== Durum =====
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let products = [];            // tüm ürünler
+const byBarcode = new Map();  // barkod -> ürün
+const byCode = new Map();     // kart_kodu -> ürün
+const counts = new Map();     // id -> sayım satırı (silinmemiş)
+let curLoc = localStorage.getItem("loc") || LOKASYONLAR[0].id;
+if (!LOKASYONLAR.some(l => l.id === curLoc)) curLoc = LOKASYONLAR[0].id;
+let me = localStorage.getItem("name") || "";
+let curProduct = null;        // ekranda açık ürün (ya da {unknown:true, barkod})
+let camStream = null, detector = null, camOn = false, lastScan = { code: "", t: 0 };
+
+const $ = id => document.getElementById(id);
+const fmt = n => { n = Number(n) || 0; return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ""); };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+function toast(msg, ms = 1800) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), ms); }
+// Ses: kasa barkod okuyucusu gibi kısa, net "dıt". Hata/uyarı: iki kalın bip.
+let soundOn = localStorage.getItem("sound") !== "0";
+let vibOn = localStorage.getItem("vib") !== "0";
+let audioCtx = null;
+function audio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state !== "running") audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+// iPhone: ses ancak dokunmayla açılır; kamera açılınca da kesilebiliyor. Her dokunuşta yeniden aç, sessiz modda da çalsın.
+function unlockAudio() {
+  try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {}
+  try { const a = audio(), b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(a.destination); src.start(0); } catch (e) {}
+}
+["pointerdown", "touchend", "click"].forEach(ev => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
+function tone(freq, start, dur, vol = 0.6) {
+  const a = audio(), o = a.createOscillator(), g = a.createGain();
+  o.type = "square"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, a.currentTime + start);
+  g.gain.exponentialRampToValueAtTime(vol, a.currentTime + start + 0.005);
+  g.gain.setValueAtTime(vol, a.currentTime + start + dur - 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + start + dur);
+  o.connect(g); g.connect(a.destination); o.start(a.currentTime + start); o.stop(a.currentTime + start + dur + 0.02);
+}
+function beep(kind = "ok") {
+  if (soundOn) try {
+    const play = () => { if (kind === "ok") tone(2730, 0, 0.12); else { tone(520, 0, 0.16); tone(520, 0.22, 0.16); } };
+    const a = audio();
+    if (a.state === "running") play(); else a.resume().then(play).catch(() => {});
+  } catch (e) {}
+  if (vibOn && navigator.vibrate) navigator.vibrate(kind === "ok" ? 50 : [150, 80, 150]);
+}
+function renderSound() { $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; $("soundChk").checked = soundOn; $("vibChk").checked = vibOn; }
+function setSound(v) { soundOn = v; localStorage.setItem("sound", v ? "1" : "0"); renderSound(); if (v) beep("ok"); }
+$("soundBtn").onclick = () => { setSound(!soundOn); toast(soundOn ? "Ses açık" : "Ses kapalı"); };
+$("soundChk").onchange = e => setSound(e.target.checked);
+$("vibChk").onchange = e => { vibOn = e.target.checked; localStorage.setItem("vib", vibOn ? "1" : "0"); };
+document.addEventListener("click", () => { try { audio(); } catch (e) {} }, { once: true });
+
+// Sayım adı (ör. porland1)
+let sess = localStorage.getItem("sess") || "";
+const lists = new Map();   // sayım adı -> {ad, durum, kapatan, kapanis}
+function isClosed(ad) { const l = lists.get(ad); return !!(l && l.durum === "kapali"); }
+function sessions() { const s = new Set(); for (const r of counts.values()) if (r.sayim_adi) s.add(r.sayim_adi); for (const k of lists.keys()) s.add(k); if (sess) s.add(sess); return [...s].sort((a, b) => a.localeCompare(b, "tr")); }
+function renderSessions() {
+  const list = sessions();
+  $("sessList").innerHTML = list.map(s => `<option value="${esc(s)}">`).join("");
+  const f = $("fSess"), cur = f.value;
+  f.innerHTML = `<option value="">Tüm sayım adları</option>` + list.map(s => `<option value="${esc(s)}">${esc(s)}${isClosed(s) ? " (kapalı)" : ""}</option>`).join("");
+  f.value = list.includes(cur) ? cur : "";
+  renderSessStatus(); if (!$("allSess").classList.contains("hidden")) renderAllSess();
+}
+function sessStats(ad) { const keys = new Set(); let n = 0; for (const r of counts.values()) if ((r.sayim_adi || "") === ad) { keys.add(rowKey(r) + "|" + r.lokasyon); n += Number(r.miktar); } return { urun: keys.size, adet: n }; }
+// ===== "Erp12'ye eklendi" işareti (sayım + şube) =====
+const ERP_COL = { kapaliyol: "erp_kapaliyol", depo: "erp_depo" };
+const erpMark = (ad, sube) => { const l = lists.get(ad || ""); return (l && l[ERP_COL[sube]]) || null; };
+const recAdded = r => { const m = erpMark(r.sayim_adi, subeOf(r.lokasyon)); return !!m && new Date(r.created_at) <= new Date(m); };
+const addedLabel = recs => { const a = recs.filter(recAdded).length; return !recs.length ? "" : a === 0 ? "Hayır" : a === recs.length ? "Evet" : "Kısmen"; };
+async function setErpMark(ad, sube, on) {
+  if (!ad) return;
+  if (!confirm(on ? `"${ad}" sayımının ${SUBE_ADI[sube]} adetleri Erp12'ye eklendi olarak işaretlensin mi?` : `"${ad}" · ${SUBE_ADI[sube]} için "Erp12'ye eklendi" işareti kaldırılsın mı?`)) return;
+  const col = ERP_COL[sube], row = { ad, [col]: on ? new Date().toISOString() : null, [col + "_kisi"]: on ? me : null };
+  const { data, error } = await sb.from("sayim_listeleri").upsert(row).select().single();
+  if (error) { toast("Kaydedilemedi: " + error.message, 4000); return; }
+  lists.set(ad, data); renderAllSess(); if (currentTab === "fark") renderFark();
+  toast(on ? "Erp12'ye eklendi olarak işaretlendi" : "İşaret kaldırıldı");
+}
+function erpStatusHtml(ad, sube) {
+  const m = erpMark(ad, sube), recs = [...counts.values()].filter(r => r.sayim_adi === ad && subeOf(r.lokasyon) === sube);
+  if (!recs.length && !m) return "";
+  const after = m ? recs.filter(r => !recAdded(r)).length : 0, l = lists.get(ad) || {};
+  return `<button class="tag erpbtn${m ? " on" : ""}" data-erp="${esc(ad)}" data-erps="${sube}">${m ? "✅" : "⬜"} ${SUBE_ADI[sube]} · ${m ? `Erp12'ye eklendi ${fmtDate(m)}${l[ERP_COL[sube] + "_kisi"] ? " (" + esc(l[ERP_COL[sube] + "_kisi"]) + ")" : ""}` : "Erp12'ye eklenmedi"}</button>${after ? `<span class="tag warn">⚠ İşaretten sonra ${after} yeni kayıt</span>` : ""}`;
+}
+document.addEventListener("click", e => {
+  const b = e.target && e.target.closest && e.target.closest("[data-erp]"); if (!b) return;
+  e.stopPropagation(); e.preventDefault(); setErpMark(b.dataset.erp, b.dataset.erps, !erpMark(b.dataset.erp, b.dataset.erps));
+}, true);
+function fmtDate(t) { return t ? new Date(t).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""; }
+function renderSessStatus() {
+  renderSessMini();
+  const box = $("sessStatus"); if (!sess) { box.innerHTML = ""; return; }
+  const l = lists.get(sess);
+  if (isClosed(sess)) {
+    box.innerHTML = `<div class="warnbox">🔒 <b>${esc(sess)}</b> sayımı kapatıldı (${esc(l.kapatan || "")}, ${fmtDate(l.kapanis)}). Bu sayıma okutma ve düzeltme yapılamaz.
+      <button class="btn" style="width:100%;margin-top:8px" id="sessReopen">🔓 Sayımı tekrar aç</button></div>`;
+    $("sessReopen").onclick = () => setSessState(sess, "acik");
+  } else {
+    const st = sessStats(sess);
+    box.innerHTML = st.urun ? `<button class="btn ok" style="width:100%;margin-bottom:10px;padding:12px" id="sessClose">✓ "${esc(sess)}" sayımını bitir ve kaydet</button>` : "";
+    if ($("sessClose")) $("sessClose").onclick = () => setSessState(sess, "kapali");
+  }
+}
+async function setSessState(ad, durum) {
+  const st = sessStats(ad);
+  if (durum === "kapali" && !confirm(`"${ad}" sayımı kapatılsın mı?\n${st.urun} ürün satırı · ${fmt(st.adet)} adet\n\nKapanınca bu sayıma okutma yapılamaz. İstediğinizde "Tüm sayımlar"dan tekrar açabilirsiniz.`)) return;
+  const row = { ad, durum, kapatan: me, kapanis: new Date().toISOString() };
+  const { data, error } = await sb.from("sayim_listeleri").upsert(row).select().single();
+  if (error) { toast("Kaydedilemedi: " + error.message, 4000); return; }
+  lists.set(ad, data);
+  if (durum === "kapali") {
+    curProduct = null; renderProduct();
+    if (sess === ad) { sess = ""; localStorage.setItem("sess", ""); $("sessIn").value = ""; }
+    toast(`"${ad}" kapatıldı ve kaydedildi. Yeni sayım için ad yazın.`, 3500);
+  } else { sess = ad; localStorage.setItem("sess", ad); $("sessIn").value = ad; toast(`"${ad}" tekrar açıldı`); }
+  editLine = null; renderSessions(); renderLines();
+}
+function renderAllSess() {
+  const list = sessions().filter(s => s !== "" );
+  const rows = list.map(ad => ({ ad, st: sessStats(ad), l: lists.get(ad) })).filter(x => x.st.urun || x.l).sort((a, b) => (isClosed(a.ad) - isClosed(b.ad)) || a.ad.localeCompare(b.ad, "tr"));
+  $("allSess").innerHTML = rows.length ? rows.map(x => `<div class="line" data-sess="${esc(x.ad)}"><div class="nm"><b>${isClosed(x.ad) ? "🔒" : "🟢"} ${esc(x.ad)}</b>
+    <div class="meta">${x.st.urun} ürün · ${fmt(x.st.adet)} adet${isClosed(x.ad) ? ` · kapandı ${fmtDate(x.l.kapanis)} (${esc(x.l.kapatan || "")})` : " · açık"}</div><div>${erpStatusHtml(x.ad, "kapaliyol")}${erpStatusHtml(x.ad, "depo")}</div></div><button class="btn bad" style="padding:6px 10px;flex:none" data-delsess="${esc(x.ad)}" title="Sayımı sil">🗑</button><div class="meta">Aç ›</div></div>`).join("")
+    : `<p class="muted">Henüz sayım yok.</p>`;
+  $("allSess").querySelectorAll("[data-delsess]").forEach(b => b.onclick = e => { e.stopPropagation(); deleteSess(b.dataset.delsess); });
+  $("allSess").querySelectorAll("[data-sess]").forEach(d => d.onclick = () => { sess = d.dataset.sess; localStorage.setItem("sess", sess); $("sessIn").value = sess; editLine = null; curProduct = null; renderProduct(); $("allSess").classList.add("hidden"); renderSessions(); renderLines(); toast(isClosed(sess) ? `"${sess}" kapalı; listeyi görüntülüyorsunuz` : `Sayım: ${sess}`); });
+}
+async function deleteSess(ad) {
+  const st = sessStats(ad);
+  if (!confirm(`"${ad}" sayımı silinsin mi?\n\n${st.urun} ürün, ${fmt(st.adet)} adet kayıt listeden ve raporlardan çıkar. Bu işlem geri alınamaz.`)) return;
+  const { error } = await sb.from("sayimlar").update({ silindi: true }).eq("sayim_adi", ad).eq("silindi", false);
+  if (error) { toast("Silinemedi: " + error.message, 4000); return; }
+  await sb.from("sayim_listeleri").delete().eq("ad", ad);
+  for (const [id, r] of [...counts]) if (r.sayim_adi === ad) counts.delete(id);
+  lists.delete(ad);
+  if (sess === ad) { sess = ""; localStorage.setItem("sess", ""); $("sessIn").value = ""; }
+  editLine = null; curProduct = null; renderProduct(); renderSessions(); renderLines(); renderAllSess(); renderSessStatus();
+  toast(`"${ad}" sayımı silindi`);
+}
+$("allSessToggle").onclick = e => { e.preventDefault(); const a = $("allSess"); a.classList.toggle("hidden"); if (!a.classList.contains("hidden")) renderAllSess(); };
+$("sessIn").value = sess;
+$("sessIn").addEventListener("change", e => { sess = e.target.value.trim(); e.target.value = sess; localStorage.setItem("sess", sess); editLine = null; renderSessions(); renderLines(); renderSessMini(); if (sess && isClosed(sess)) toast(`"${sess}" kapalı bir sayım`, 3000); else if (sess) toast("Sayım adı: " + sess); });
+function needSess() { if (sess && isClosed(sess)) { toast(`"${sess}" sayımı kapalı. Tekrar açın ya da yeni bir sayım adı yazın.`, 3500); beep("err"); return true; } if (sess) return false; toast("Önce yukarıya sayım adı yazın (ör. porland1)", 3000); beep("err"); $("sessIn").focus(); return true; }
+
+// ===== Veri yükleme =====
+async function fetchAll(table, cols, filter) {
+  const out = []; const page = 1000;
+  for (let from = 0; ; from += page) {
+    let q = sb.from(table).select(cols).range(from, from + page - 1).order(table === "urunler" ? "kart_kodu" : table === "sayim_listeleri" ? "ad" : "id");
+    if (filter) q = filter(q);
+    const { data, error } = await q;
+    if (error) throw error;
+    out.push(...data);
+    if (data.length < page) break;
+  }
+  return out;
+}
+async function loadAll() {
+  $("loading").classList.remove("hidden"); $("loading").textContent = "Ürünler yükleniyor…";
+  products = await fetchAll("urunler", "*");
+  byBarcode.clear(); byCode.clear();
+  for (const p of products) { byCode.set(p.kart_kodu, p); if (p.barkod) byBarcode.set(String(p.barkod).trim(), p); }
+  $("loading").textContent = "Sayımlar yükleniyor…";
+  const rows = await fetchAll("sayimlar", "*", q => q.eq("silindi", false));
+  counts.clear(); for (const r of rows) counts.set(r.id, r);
+  try { const ls = await fetchAll("sayim_listeleri", "*"); lists.clear(); for (const l of ls) lists.set(l.ad, l); } catch (e) { console.warn("sayim_listeleri", e); }
+  renderSessions(); renderLines();
+  $("loading").classList.add("hidden");
+  $("connInfo").textContent = `${products.length.toLocaleString("tr-TR")} ürün, ${counts.size.toLocaleString("tr-TR")} sayım kaydı yüklü.`;
+  showTab(currentTab);
+}
+function subscribe() {
+  sb.channel("sayimlar-canli")
+    .on("postgres_changes", { event: "*", schema: "public", table: "sayimlar" }, payload => {
+      const r = payload.new && payload.new.id ? payload.new : null;
+      if (payload.eventType === "DELETE") counts.delete(payload.old.id);
+      else if (r) { if (r.silindi) counts.delete(r.id); else counts.set(r.id, r); }
+      refreshOpenViews(); renderSessStatus();
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "sayim_listeleri" }, payload => {
+      if (payload.eventType === "DELETE") { if (payload.old && payload.old.ad) lists.delete(payload.old.ad); }
+      else if (payload.new && payload.new.ad) lists.set(payload.new.ad, payload.new);
+      renderSessions(); renderLines(); if (currentTab === "fark" && !editingIn(EDIT_AREAS)) renderFark();
+    })
+    .subscribe(status => { $("liveDot").classList.toggle("on", status === "SUBSCRIBED"); });
+}
+
+// ===== Hesaplar =====
+function countedFor(kartKodu, sube) {
+  let sum = 0; for (const r of counts.values()) if (r.kart_kodu === kartKodu && (!sube || subeOf(r.lokasyon) === sube)) sum += Number(r.miktar);
+  return sum;
+}
+function systemFor(p, sube) { return Number(sube === "depo" ? p.sistem_depo : p.sistem_kapaliyol) || 0; }
+function totalsByProduct(sube, onlySess) {
+  const m = new Map();
+  for (const r of counts.values()) {
+    if (!r.kart_kodu || subeOf(r.lokasyon) !== sube || (onlySess && r.sayim_adi !== onlySess)) continue;
+    m.set(r.kart_kodu, (m.get(r.kart_kodu) || 0) + Number(r.miktar));
+  }
+  return m;
+}
+
+// ===== Sekmeler =====
+let currentTab = "say";
+function showTab(t) {
+  currentTab = t;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("act", b.dataset.tab === t));
+  ["say", "fark", "ayar"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t || !$("loading").classList.contains("hidden")));
+  if (t !== "say" && camOn) stopCam();
+  if (t === "fark") renderFark();
+  if (t === "ayar") renderRecent();
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+// Elle sayı yazılırken ekran yenilenmesin; yazma bitince yenilenir
+const EDIT_AREAS = "#prodCard, #farkList, #lines";
+const editingIn = sel => { const a = document.activeElement; return !!(a && (a.tagName === "INPUT" || a.tagName === "SELECT") && a.closest(sel)); };
+let pendingRefresh = false;
+document.addEventListener("focusout", () => setTimeout(() => { if (pendingRefresh && !editingIn(EDIT_AREAS)) refreshOpenViews(); }, 400));
+function refreshOpenViews(force) {
+  if (!force && editingIn(EDIT_AREAS)) { pendingRefresh = true; return; }
+  pendingRefresh = false;
+  if (currentTab === "say" && curProduct) renderProduct();
+  if (currentTab === "say" && !(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.lin)) renderLines();
+  if (currentTab === "fark") renderFark();
+  if (currentTab === "ayar") renderRecent();
+}
+
+// ===== Lokasyon =====
+function renderLocs() {
+  $("locBtns").innerHTML = LOKASYONLAR.map(l => `<button class="${l.id === curLoc ? "act" : ""}" data-l="${esc(l.id)}">${esc(l.id)}</button>`).join("");
+  $("locBtns").querySelectorAll("button").forEach(b => b.onclick = () => { curLoc = b.dataset.l; localStorage.setItem("loc", curLoc); renderLocs(); renderSessMini(); if (curProduct) renderProduct(); });
+}
+
+// ===== Kamera =====
+const BC_FORMATS = ["ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e", "itf", "qr_code"];
+let detectorP = null;
+function getDetector() {
+  if (!detectorP) detectorP = (async () => {
+    let BD = window.BarcodeDetector;
+    try { if (BD && !(await BD.getSupportedFormats()).includes("ean_13")) BD = null; } catch (e) { BD = null; }
+    if (!BD) BD = (await import("https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.js")).BarcodeDetector;
+    return new BD({ formats: BC_FORMATS });
+  })().catch(e => { detectorP = null; throw e; });
+  return detectorP;
+}
+getDetector().catch(() => {}); // okuyucuyu önceden yükle
+const cropC = document.createElement("canvas");
+async function startCam() {
+  unlockAudio();
+  try {
+    const detP = getDetector();
+    camStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    const v = $("camVideo"); v.srcObject = camStream; v.muted = true;
+    camOn = true; $("camBtn").textContent = "⏹ Kamerayı kapat"; document.body.classList.add("scanning"); renderSessMini(); scrollToCam();
+    await v.play().catch(() => {});
+    try { const tr = camStream.getVideoTracks()[0]; const caps = tr.getCapabilities ? tr.getCapabilities() : {};
+      if (caps.focusMode && caps.focusMode.includes("continuous")) await tr.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
+    try { const tr = camStream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
+      $("torchBtn").classList.toggle("avail", !!caps.torch); $("torchBtn").classList.remove("on"); } catch (e) {}
+    unlockAudio();
+    detector = await detP;
+    scanLoop();
+  } catch (e) { toast("Kamera açılamadı: " + (e.message || e), 4000); stopCam(); }
+}
+async function scanLoop() {
+  if (!camOn) return;
+  const v = $("camVideo");
+  if (v.readyState >= 2 && v.videoWidth && detector) {
+    // ekranda görünen bölgeyi (object-fit: cover) tam çözünürlükte kırp
+    const vw = v.videoWidth, vh = v.videoHeight, ew = v.clientWidth || vw, eh = v.clientHeight || vh;
+    const sc = Math.max(ew / vw, eh / vh), sw = Math.min(vw, ew / sc), sh = Math.min(vh, eh / sc);
+    const k = Math.min(1, 1280 / sw);
+    cropC.width = Math.round(sw * k); cropC.height = Math.round(sh * k);
+    cropC.getContext("2d", { willReadFrequently: true }).drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cropC.width, cropC.height);
+    try { const r = await detector.detect(cropC); if (r && r.length && camOn) onScan(r[0].rawValue); } catch (e) {}
+  }
+  if (camOn) setTimeout(scanLoop, 100);
+}
+$("torchBtn").onclick = async e => {
+  e.stopPropagation(); if (!camStream) return;
+  const tr = camStream.getVideoTracks()[0], on = !$("torchBtn").classList.contains("on");
+  try { await tr.applyConstraints({ advanced: [{ torch: on }] }); $("torchBtn").classList.toggle("on", on); } catch (err) { toast("Fener açılamadı"); }
+};
+async function stopCam() {
+  camOn = false; $("torchBtn").classList.remove("on");
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  const v = $("camVideo"); if (v) v.srcObject = null;
+  $("camBtn").textContent = "📷 Kamerayı aç"; document.body.classList.remove("scanning", "showSess");
+}
+function renderSessMini() { const m = $("sessMini"); if (m) m.innerHTML = `📋 ${esc(sess || "Sayım adı yok")} · ${esc(curLoc)} <span class="meta" style="float:right">değiştir ▾</span>`; }
+$("sessMini").onclick = () => document.body.classList.toggle("showSess");
+function scrollToCam() { const c = $("camCard"); const y = c.getBoundingClientRect().top + window.scrollY - 100; window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); }
+$("camBtn").onclick = () => camOn ? stopCam() : startCam();
+
+function onScan(text) {
+  if (editingIn(EDIT_AREAS)) return; // elle adet yazılırken kamera okumasın
+  const code = String(text).trim(); const now = Date.now();
+  if (code === lastScan.code && now - lastScan.t < 1500) return; // kamera aynı barkodu art arda okumasın
+  if (pendingUnknown && code === pendingUnknown) return;          // soru ekrandayken aynı barkodu tekrar sorma
+  lastScan = { code, t: now };
+  handleCode(code, true);
+}
+let lastAddedId = null;     // son otomatik eklenen kayıt (adedi düzeltilebilir)
+let pendingUnknown = null;  // "sayıma eklensin mi?" bekleyen barkod
+function handleCode(code, autoAdd) {
+  if (needSess()) return;
+  const p = byBarcode.get(code) || byCode.get(code);
+  pendingUnknown = null; lastAddedId = null;
+  if (p && p.sayim_disi) {
+    beep("err"); curProduct = { excluded: true, p }; renderProduct();
+  } else if (p) {
+    beep("ok"); openProduct(p); if (camOn) scrollToCam();
+    if (autoAdd) addCount(1, true);
+  } else {
+    curProduct = { unknown: true, barkod: code };
+    // bu sayımda daha önce "evet, ekle" denmiş listede olmayan barkod: soru sormadan 1 ekle
+    const seen = [...counts.values()].some(r => !r.kart_kodu && r.barkod === code && (r.sayim_adi || "") === sess);
+    if (seen && autoAdd) { beep("ok"); renderProduct(); if (camOn) scrollToCam(); addCount(1, true); }
+    else { beep("err"); pendingUnknown = code; renderProduct(); }
+  }
+}
+
+// ===== Elle arama =====
+let searchTimer;
+$("manual").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(doSearch, 200); });
+$("manual").addEventListener("keydown", e => { if (e.key === "Enter") { const v = e.target.value.trim(); if (v && (byBarcode.has(v) || byCode.has(v) || /^\d{6,}$/.test(v))) { handleCode(v, true); e.target.value = ""; $("searchRes").innerHTML = ""; } else doSearch(true); } });
+function doSearch(enter) {
+  const q = $("manual").value.trim().toLocaleLowerCase("tr-TR");
+  if (q.length < 2) { $("searchRes").innerHTML = ""; return; }
+  const words = q.split(/\s+/);
+  const res = [];
+  for (const p of products) {
+    const hay = (p.ad + " " + p.kart_kodu + " " + (p.barkod || "") + " " + (p.marka || "")).toLocaleLowerCase("tr-TR");
+    if (words.every(w => hay.includes(w))) { res.push(p); if (res.length >= 30) break; }
+  }
+  let html = res.map(p => `<div class="list-item" data-k="${esc(p.kart_kodu)}"><b>${esc(p.ad)}</b><div class="meta">${esc(p.kart_kodu)} · ${esc(p.barkod || "barkodsuz")}${p.sayim_disi ? ` · <span style="color:var(--warn)">sayım dışı</span>` : ""}</div></div>`).join("");
+  if (!res.length) html = `<div class="muted" style="padding:8px 0">Bulunamadı.${/^\d{6,}$/.test(q) ? ` <a href="#" id="asUnknown">"${esc(q)}" barkodunu listede olmayan ürün olarak say</a>` : ""}</div>`;
+  $("searchRes").innerHTML = html;
+  $("searchRes").querySelectorAll("[data-k]").forEach(d => d.onclick = () => { lastAddedId = null; pendingUnknown = null; const pp = byCode.get(d.dataset.k); if (pp.sayim_disi) { curProduct = { excluded: true, p: pp }; renderProduct(); } else openProduct(pp); $("manual").value = ""; $("searchRes").innerHTML = ""; });
+  const u = $("asUnknown"); if (u) u.onclick = e => { e.preventDefault(); $("manual").value = ""; $("searchRes").innerHTML = ""; handleCode(q, true); };
+}
+
+// ===== Ürün kartı =====
+function openProduct(p) { curProduct = p; renderProduct(); }
+let flashUntil = 0; const flashOn = () => Date.now() < flashUntil;
+function renderProduct() {
+  const c = $("prodCard"); if (!curProduct) { c.classList.add("hidden"); return; }
+  c.classList.remove("hidden");
+  const sube = subeOf(curLoc);
+  if (curProduct.excluded) {
+    const p = curProduct.p;
+    c.innerHTML = `<div class="alertbox orange"><b>⚠ SAYIM DIŞI ÜRÜN</b><br>${esc(p.marka || "")} markalı ürünler bu sayımda sayılmıyor. Kayıt eklenmedi.</div>
+      <p class="pname">${esc(p.ad)}</p><div class="meta">${esc(p.kart_kodu)} · ${esc(p.barkod || "")}</div>`;
+    return;
+  }
+  if (curProduct.unknown) {
+    const prev = [...counts.values()].filter(r => !r.kart_kodu && r.barkod === curProduct.barkod).sort((a, b) => b.id - a.id);
+    const last = lastAddedId && counts.get(lastAddedId);
+    c.innerHTML = `<div class="alertbox red"><b>⛔ SİSTEMDE OLMAYAN ÜRÜN</b><br>Bu barkod ürün listesinde yok.</div>
+      <p class="pname">Barkod: ${esc(curProduct.barkod)}</p>
+      <div class="meta">Bu barkoddan şimdiye kadar sayılan: <b>${fmt(prev.reduce((s, r) => s + Number(r.miktar), 0))}</b></div>
+      ${lineTotal(lineKeyOf(null, curProduct.barkod), curLoc) > 0 ? lineBoxHtml(lineKeyOf(null, curProduct.barkod)) : `<p style="font-weight:600;margin:14px 0 6px">Sayıma eklensin mi?</p>
+        <div class="qty"><button id="qMinus">−</button><input type="number" id="qIn" value="1" inputmode="decimal" step="any"><button id="qPlus">+</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="qNo" style="padding:14px">Hayır, ekleme</button>
+        <button class="btn bad-fill" id="qAdd" style="padding:14px">Evet, sayıma ekle</button></div>`}`;
+  } else {
+    const p = curProduct, sys = systemFor(p, sube), cnt = countedFor(p.kart_kodu, sube), diff = cnt - sys;
+    const mine = [...counts.values()].filter(r => r.kart_kodu === p.kart_kodu).sort((a, b) => b.id - a.id);
+    const perLoc = lokIds(mine.map(r => r.lokasyon)).map(id => [id, mine.filter(r => r.lokasyon === id).reduce((s, r) => s + Number(r.miktar), 0)]).filter(x => x[1]);
+    const last = lastAddedId && counts.get(lastAddedId);
+    c.innerHTML = `<p class="pname">${esc(p.ad)}</p>
+      <div class="meta">${esc(p.kart_kodu)} · ${esc(p.barkod || "barkodsuz")} · ${esc(p.marka || "")}</div>
+      <div class="meta xmeta" style="margin-top:4px">Şube: <b>${SUBE_ADI[sube]}</b></div>
+      <div class="stats">
+        <div><b>${fmt(sys)}</b><span>Sistem</span></div>
+        <div><b${flashOn() ? ' class="flash"' : ""}>${fmt(cnt)}</b><span>Sayılan</span></div>
+        <div><b class="${diff > 0 ? "pos" : diff < 0 ? "neg" : "zero"}">${diff > 0 ? "+" : ""}${fmt(diff)}</b><span>Fark</span></div>
+      </div>
+      ${perLoc.length ? `<div class="meta xmeta">${perLoc.map(([l, n]) => `<span class="tag">${esc(l)}: ${fmt(n)}</span>`).join("")}</div>` : ""}
+      ${lineTotal(lineKeyOf(p.kart_kodu), curLoc) > 0 ? lineBoxHtml(lineKeyOf(p.kart_kodu)) : addHtml()}`;
+  }
+  wireQty();
+}
+function lastHtml(r) {
+  return `<div class="lastbox"><div class="meta"><b>${fmt(r.miktar)} adet eklendi</b> · ${esc(r.lokasyon)} · ${esc(r.sayim_adi || "")}. Adet farklıysa düzeltin:</div>
+    <div class="qty" style="margin-top:6px"><button id="eMinus">−</button><input type="number" id="eIn" value="${fmt(r.miktar)}" inputmode="decimal" step="any"><button id="ePlus">+</button></div>
+    <button class="btn pri" style="width:100%;margin-top:8px;padding:12px" id="eSave">Adedi güncelle</button></div>`;
+}
+// ===== Satır (ürün + lokasyon + sayım adı) =====
+function lineKeyOf(kart, barkod) { return kart ? "K:" + kart : "B:" + barkod; }
+function rowKey(r) { return lineKeyOf(r.kart_kodu, r.barkod); }
+function lineRows(key, loc, ses) { ses = ses === undefined ? sess : ses; return [...counts.values()].filter(r => rowKey(r) === key && r.lokasyon === loc && (r.sayim_adi || "") === ses); }
+function lineTotal(key, loc) { return lineRows(key, loc).reduce((t, r) => t + Number(r.miktar), 0); }
+function lineBoxHtml(key) {
+  const tot = lineTotal(key, curLoc);
+  const lastN = lastAddedId && counts.get(lastAddedId) ? Number(counts.get(lastAddedId).miktar) : null;
+  return `<div class="lastbox"><div class="meta">${lastN !== null ? `<b>+${fmt(lastN)} eklendi.</b> ` : ""}<b>${esc(curLoc)}</b> toplamı (farklıysa yazıp kaydedin):</div>
+    <div class="qrow"><button class="pm" id="eMinus">−</button><input type="number" id="eIn"${flashOn() ? ' class="flash"' : ""} value="${fmt(tot)}" inputmode="decimal" step="any"><button class="pm" id="ePlus">+</button><button class="btn pri" id="eSave">Kaydet</button></div></div>`;
+}
+// Satır toplamını verilen sayıya ayarla: tek kayıt yazılır, eskileri silinmiş işaretlenir
+async function setLineTotal(key, loc, ses, n) {
+  if (isClosed(ses)) { toast("Bu sayım kapalı. Önce tekrar açın.", 3000); return false; }
+  if (isNaN(n) || n < 0) { toast("Geçerli bir adet girin"); return false; }
+  const rows = lineRows(key, loc, ses); const cur = rows.reduce((t, r) => t + Number(r.miktar), 0);
+  if (n === cur) { toast("Adet zaten " + fmt(n)); return true; }
+  let newRow = null;
+  if (n > 0) {
+    const r0 = rows[0] || {};
+    const row = { kart_kodu: key.startsWith("K:") ? key.slice(2) : null, barkod: key.startsWith("K:") ? (r0.barkod || (byCode.get(key.slice(2)) || {}).barkod || null) : key.slice(2),
+                  lokasyon: loc, miktar: n, sayan: me, sayim_adi: ses };
+    const { data, error } = await sb.from("sayimlar").insert(row).select().single();
+    if (error) { toast("Kaydedilemedi: " + error.message, 4000); return false; }
+    newRow = data;
+  }
+  if (rows.length) {
+    const { error } = await sb.from("sayimlar").update({ silindi: true }).in("id", rows.map(r => r.id));
+    if (error) { toast("Eski kayıtlar silinemedi: " + error.message, 4000); }
+    else rows.forEach(r => counts.delete(r.id));
+  }
+  if (newRow) counts.set(newRow.id, newRow);
+  lastAddedId = null; flashUntil = Date.now() + 450; hotLine = key; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); refreshOpenViews(true); toast(n ? `Toplam ${fmt(n)} olarak kaydedildi` : "Satır silindi");
+  return true;
+}
+// Saydıklarım listesi: sayım adındaki her ürün+lokasyon tek satır, son sayılan en üstte
+let editLine = null, hotLine = null;
+function shortLoc(l) { return String(l).replace(/^Mağaza /, "").replace(" (Raf)", ""); }
+function renderLines() {
+  const box = $("myLines"); if (!box) return;
+  if (!sess) { box.innerHTML = `<p class="muted">Sayım adı girince burada listelenir.</p>`; $("linesSum").textContent = ""; return; }
+  const m = new Map();
+  for (const r of counts.values()) {
+    if ((r.sayim_adi || "") !== sess) continue;
+    const k = rowKey(r);
+    const g = m.get(k) || { key: k, tot: 0, last: 0, kart: r.kart_kodu, barkod: r.barkod, locs: {} };
+    g.tot += Number(r.miktar); g.locs[r.lokasyon] = (g.locs[r.lokasyon] || 0) + Number(r.miktar); g.last = Math.max(g.last, r.id); m.set(k, g);
+  }
+  let lines = [...m.values()].filter(g => g.tot !== 0).sort((a, b) => b.last - a.last);
+  const total = lines.reduce((t, g) => t + g.tot, 0);
+  $("linesSum").textContent = `${sess} · ${lines.length} ürün · ${fmt(total)} adet`;
+  const q = ($("lineFilter").value || "").trim().toLocaleLowerCase("tr-TR");
+  if (q) { const ws = q.split(/\s+/); lines = lines.filter(g => { const p = g.kart ? byCode.get(g.kart) : null;
+    const hay = ((p ? p.ad + " " + p.kart_kodu + " " + (p.barkod || "") + " " + (p.marka || "") : "") + " " + (g.barkod || "")).toLocaleLowerCase("tr-TR"); return ws.every(w => hay.includes(w)); }); }
+  if (!lines.length) { box.innerHTML = `<p class="muted" style="margin-top:8px">${q ? "Bulunamadı." : "Bu sayımda henüz ürün yok."}</p>`; return; }
+  const doFlash = flashOn();
+  box.innerHTML = lines.slice(0, 300).map(g => { const p = g.kart ? byCode.get(g.kart) : null; const id = g.key;
+    const locTxt = Object.entries(g.locs).filter(x => x[1]).map(([l, n]) => `${esc(shortLoc(l))}: ${fmt(n)}`).join(" · ");
+    return `<div class="line${p ? "" : " unk"}${hotLine === id ? " hot" : ""}" data-line="${esc(id)}"><div class="nm"><b>${esc(p ? p.ad : "⛔ Listede yok: " + g.barkod)}</b>
+      <div class="meta">${p ? esc(p.kart_kodu) + " · " : ""}${locTxt}</div></div><div class="tot"><span${doFlash && hotLine === id ? ' class="flash"' : ""}>${fmt(g.tot)}</span></div></div>
+      ${editLine === id ? `<div class="lineEdit"><div class="meta">Lokasyon bazında adetleri düzeltin:</div>
+        ${lokIds(Object.keys(g.locs).filter(k => g.locs[k])).map(id => `<div class="locedit"><span>${esc(id)}</span><input type="number" data-lin="${esc(id)}" value="${fmt(g.locs[id] || 0)}" inputmode="decimal" step="any"></div>`).join("")}
+        <div class="row" style="margin-top:8px"><button class="btn bad" id="lDel" style="padding:12px">Ürünü sil</button><button class="btn pri" id="lSave" style="padding:12px">Kaydet</button></div></div>` : ""}`; }).join("")
+    + (lines.length > 300 ? `<p class="muted">İlk 300 satır gösteriliyor; aramayı kullanın.</p>` : "");
+  if (isClosed(sess)) return;
+  box.querySelectorAll("[data-line]").forEach(d => d.onclick = () => { editLine = editLine === d.dataset.line ? null : d.dataset.line; renderLines(); });
+  if (editLine && $("lSave")) {
+    const key = editLine, g = m.get(key) || { locs: {} };
+    const saveAll = async (zero) => {
+      let ok = true;
+      for (const inp of box.querySelectorAll("[data-lin]")) {
+        const loc = inp.dataset.lin, n = zero ? 0 : Number(inp.value), cur = g.locs[loc] || 0;
+        if (n !== cur) ok = (await setLineTotal(key, loc, sess, n)) && ok;
+      }
+      if (ok) { editLine = null; renderLines(); }
+    };
+    $("lSave").onclick = () => saveAll(false);
+    box.querySelectorAll("[data-lin]").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") $("lSave").click(); }));
+    $("lDel").onclick = () => { if (confirm("Bu ürünün bu sayımdaki tüm adetleri silinsin mi?")) saveAll(true); };
+  }
+}
+function splitLine(id) { const i = id.lastIndexOf("|"); return [id.slice(0, i), id.slice(i + 1)]; }
+$("lineFilter").addEventListener("input", () => renderLines());
+function addHtml() {
+  return `<div style="margin-top:12px" class="meta">Eklenecek adet (<b>${esc(curLoc)}</b>)</div>
+    <div class="qty" style="margin-top:6px"><button id="qMinus">−</button><input type="number" id="qIn" value="1" inputmode="decimal" step="any"><button id="qPlus">+</button></div>
+    <button class="btn ok" style="width:100%;margin-top:10px;padding:14px;font-size:17px" id="qAdd">Ekle</button>`;
+}
+function entriesHtml(rows) {
+  if (!rows.length) return `<p class="muted" style="margin-top:12px">Henüz sayılmadı.</p>`;
+  return `<h2 style="margin-top:16px">Sayım kayıtları</h2><table><tr><th>Zaman</th><th>Lokasyon / Sayım</th><th>Sayan</th><th class="n">Adet</th><th></th></tr>
+    ${rows.slice(0, 50).map(r => `<tr><td>${new Date(r.created_at).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td><td>${esc(r.lokasyon)}<div class="meta">${esc(r.sayim_adi || "")}</div></td><td>${esc(r.sayan)}</td><td class="n">${fmt(r.miktar)}</td>
+    <td class="n"><button class="btn bad" style="padding:4px 8px" data-del="${r.id}">Sil</button></td></tr>`).join("")}</table>`;
+}
+function wireQty() {
+  const step = (id, d) => { const el = $(id); el.value = fmt(Math.max(0, (Number(el.value) || 0) + d)); };
+  if ($("qIn")) {
+    $("qMinus").onclick = () => step("qIn", -1); $("qPlus").onclick = () => step("qIn", 1);
+    $("qAdd").onclick = () => addCount(Number($("qIn").value), true);
+  }
+  if ($("qNo")) $("qNo").onclick = () => { pendingUnknown = null; curProduct = null; renderProduct(); toast("Eklenmedi"); };
+  if ($("eIn")) {
+    $("eMinus").onclick = () => step("eIn", -1); $("ePlus").onclick = () => step("eIn", 1);
+    $("eSave").onclick = () => { const key = curProduct.unknown ? lineKeyOf(null, curProduct.barkod) : lineKeyOf(curProduct.kart_kodu); setLineTotal(key, curLoc, sess, Number($("eIn").value)); };
+    $("eIn").addEventListener("keydown", e => { if (e.key === "Enter") $("eSave").click(); });
+  }
+  document.querySelectorAll("#prodCard [data-del]").forEach(b => b.onclick = () => delCount(Number(b.dataset.del)));
+}
+let saving = false;
+async function addCount(n, remember) {
+  if (!curProduct || curProduct.excluded || saving || needSess()) return;
+  if (!n || isNaN(n) || n < 0) { toast("Geçerli bir adet girin"); return; }
+  saving = true;
+  const row = { kart_kodu: curProduct.unknown ? null : curProduct.kart_kodu, barkod: curProduct.unknown ? curProduct.barkod : (curProduct.barkod || null),
+                lokasyon: curLoc, miktar: n, sayan: me, sayim_adi: sess };
+  const { data, error } = await sb.from("sayimlar").insert(row).select().single();
+  saving = false;
+  if (error) { toast("Kaydedilemedi: " + error.message, 4000); beep("err"); return; }
+  counts.set(data.id, data); pendingUnknown = null;
+  if (remember) lastAddedId = data.id;
+  hotLine = rowKey(data); editLine = null; flashUntil = Date.now() + 450; if (camOn) renderSessMini();
+  renderSessions(); renderProduct(); renderLines();
+  toast(`${fmt(n)} adet eklendi · ${curLoc}`);
+}
+async function updateCount(id, n) {
+  const r = counts.get(id); if (!r) return;
+  if (isNaN(n) || n < 0) { toast("Geçerli bir adet girin"); return; }
+  if (n === 0) { await delCount(id, true); lastAddedId = null; renderProduct(); return; }
+  const { data, error } = await sb.from("sayimlar").update({ miktar: n }).eq("id", id).select().single();
+  if (error) { toast("Güncellenemedi: " + error.message, 4000); return; }
+  counts.set(id, data); refreshOpenViews(); toast(`Adet ${fmt(n)} olarak güncellendi`);
+}
+async function delCount(id, silent) {
+  const r = counts.get(id); if (!r) return;
+  if (!silent && !confirm(`${fmt(r.miktar)} adetlik kayıt silinsin mi? (${r.lokasyon}, ${r.sayan})`)) return;
+  const { error } = await sb.from("sayimlar").update({ silindi: true }).eq("id", id);
+  if (error) { toast("Silinemedi: " + error.message, 4000); return; }
+  if (id === lastAddedId) lastAddedId = null;
+  counts.delete(id); refreshOpenViews(); toast("Kayıt silindi");
+}
+
+// ===== Farklar =====
+function farkRows(sube, withUncounted, onlySess) {
+  const tot = totalsByProduct(sube); const out = [];
+  let inSess = null;
+  if (onlySess) { inSess = new Set(); for (const r of counts.values()) if (r.sayim_adi === onlySess && r.kart_kodu) inSess.add(r.kart_kodu); }
+  for (const p of products) {
+    if (p.sayim_disi) continue;
+    if (inSess && !inSess.has(p.kart_kodu)) continue;
+    const cnt = tot.get(p.kart_kodu); const sys = systemFor(p, sube);
+    if (cnt === undefined && !(withUncounted && sys !== 0)) continue;
+    const c = cnt || 0; if (c - sys === 0 && cnt !== undefined) { out.push({ p, sys, cnt: c, diff: 0, counted: true }); continue; }
+    out.push({ p, sys, cnt: c, diff: c - sys, counted: cnt !== undefined });
+  }
+  return out;
+}
+function unknownRows(sube, onlySess) {
+  const m = new Map();
+  for (const r of counts.values()) if (!r.kart_kodu && subeOf(r.lokasyon) === sube && (!onlySess || r.sayim_adi === onlySess)) {
+    const k = r.barkod; const o = m.get(k) || { barkod: k, miktar: 0, lok: new Set(), sayan: new Set() };
+    o.miktar += Number(r.miktar); o.lok.add(r.lokasyon); o.sayan.add(r.sayan); m.set(k, o);
+  }
+  return [...m.values()];
+}
+let farkEdit = null;
+function renderFark() {
+  const sube = $("fSube").value, fs = $("fSess").value, all = farkRows(sube, $("fUncounted").checked && !fs, fs);
+  const counted = all.filter(r => r.counted), diffs = all.filter(r => r.diff !== 0).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+  $("fSummary").textContent = `${counted.length} ürün sayıldı · ${counted.filter(r => r.diff === 0).length} tutuyor · ${diffs.length} farklı`;
+  const es = fs || sess;
+  const editor = r => {
+    if (!es) return `<p class="meta">Düzeltmek için yukarıdan bir sayım adı seçin.</p>`;
+    const key = lineKeyOf(r.p.kart_kodu), had = [...counts.values()].filter(x => rowKey(x) === key && (x.sayim_adi || "") === es).map(x => x.lokasyon);
+    const locs = lokIds(had).filter(id => subeOf(id) === sube);
+    return `<div class="meta"><b>"${esc(es)}"</b> sayımındaki ${SUBE_ADI[sube]} adetleri (doğrusunu yazıp kaydedin):</div>
+      ${locs.map(id => `<div class="locedit"><span>${esc(id)}</span><input type="number" data-flin="${esc(id)}" value="${fmt(lineRows(key, id, es).reduce((t, x) => t + Number(x.miktar), 0))}" inputmode="decimal" step="any"></div>`).join("")}
+      <div class="row" style="margin-top:8px"><button class="btn" id="fGo" style="padding:12px">Ürün ekranı</button><button class="btn pri" id="fSave" style="padding:12px">Kaydet</button></div>`;
+  };
+  $("farkList").innerHTML = (fs ? `<div style="margin-bottom:8px">${erpStatusHtml(fs, sube)}</div>` : "") + (diffs.length ? `<p class="meta" style="margin:0 0 6px">Düzeltmek için ürüne dokunun.</p><table><tr><th>Ürün</th><th class="n">Sistem</th><th class="n">Sayılan</th><th class="n">Fark</th></tr>
+    ${diffs.slice(0, 500).map(r => `<tr data-k="${esc(r.p.kart_kodu)}"><td>${esc(r.p.ad)}<div class="meta">${esc(r.p.kart_kodu)}${r.counted ? "" : " · sayılmadı"}</div></td>
+    <td class="n">${fmt(r.sys)}</td><td class="n">${fmt(r.cnt)}</td><td class="n ${r.diff > 0 ? "pos" : "neg"}"><b>${r.diff > 0 ? "+" : ""}${fmt(r.diff)}</b></td></tr>${farkEdit === r.p.kart_kodu ? `<tr class="fedit"><td colspan="4">${editor(r)}</td></tr>` : ""}`).join("")}</table>
+    ${diffs.length > 500 ? `<p class="muted">İlk 500 gösteriliyor; tamamı Excel raporunda.</p>` : ""}` : `<p class="muted">Fark yok.</p>`);
+  $("farkList").querySelectorAll("[data-k]").forEach(tr => tr.onclick = () => { farkEdit = farkEdit === tr.dataset.k ? null : tr.dataset.k; renderFark(); });
+  if (farkEdit && $("fSave")) {
+    const kart = farkEdit, key = lineKeyOf(kart);
+    $("fGo").onclick = () => { farkEdit = null; openProduct(byCode.get(kart)); showTab("say"); };
+    $("fSave").onclick = async () => {
+      let ok = true;
+      for (const inp of $("farkList").querySelectorAll("[data-flin]")) {
+        const loc = inp.dataset.flin, n = Number(inp.value), cur = lineRows(key, loc, es).reduce((t, x) => t + Number(x.miktar), 0);
+        if (n !== cur) ok = (await setLineTotal(key, loc, es, n)) && ok;
+      }
+      if (ok) { farkEdit = null; renderFark(); }
+    };
+    $("farkList").querySelectorAll("[data-flin]").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") $("fSave").click(); }));
+  }
+  const unk = unknownRows(sube, fs);
+  $("unknownCard").innerHTML = `<h2>Listede olmayan barkodlar (${unk.length})</h2><button class="btn" id="exportUnk" style="width:100%;margin:4px 0 10px">Listede olmayanları Excel'e aktar (iki şube)</button>` + (unk.length ? `<table><tr><th>Barkod</th><th>Lokasyon</th><th class="n">Adet</th></tr>
+    ${unk.map(u => `<tr><td>${esc(u.barkod)}</td><td>${esc([...u.lok].join(", "))}</td><td class="n">${fmt(u.miktar)}</td></tr>`).join("")}</table>` : `<p class="muted">Yok.</p>`);
+}
+function unknownExportRows(onlySess) {
+  const m = new Map();
+  for (const r of counts.values()) if (!r.kart_kodu && (!onlySess || r.sayim_adi === onlySess)) {
+    const k = [r.barkod, r.lokasyon, r.sayim_adi || ""].join("|");
+    const o = m.get(k) || { "Kart Kodu": "", "Stok Adı": "LİSTEDE YOK", "Barkod": r.barkod, "Miktar": 0, "Sayım Listesi": r.sayim_adi || "", "Sayım Yapan": new Set(), "Lokasyon": SUBE_ADI[subeOf(r.lokasyon)], "Sayıldığı Bölüm": r.lokasyon, "Sisteme Eklendi": [] };
+    o["Miktar"] += Number(r.miktar); o["Sayım Yapan"].add(r.sayan || ""); o["Sisteme Eklendi"].push(r); m.set(k, o);
+  }
+  return [...m.values()].map(o => ({ ...o, "Sayım Yapan": joinSet(o["Sayım Yapan"]), "Sisteme Eklendi": addedLabel(o["Sisteme Eklendi"]) })).sort((a, b) => a["Barkod"].localeCompare(b["Barkod"]));
+}
+document.addEventListener("click", e => {
+  if (e.target && e.target.id === "exportUnk") {
+    const fs = $("fSess").value, rows = unknownExportRows(fs);
+    if (!rows.length) { toast("Listede olmayan barkod yok"); return; }
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Listede olmayanlar");
+    XLSX.writeFile(wb, String(`${fs || "Tüm sayımlar"} - Listede olmayanlar`).replace(/[\\/:*?"<>|]+/g, "-") + ".xlsx");
+  }
+});
+$("fSube").onchange = renderFark; $("fUncounted").onchange = renderFark; $("fSess").onchange = renderFark;
+
+function joinSet(st) { return [...st].filter(Boolean).join(", "); }
+function stamp() { const d = new Date(); return d.toISOString().slice(0, 10); }
+const fileSafe = t => String(t).replace(/[\\/:*?"<>|]+/g, "-").trim();
+$("exportFark").onclick = () => {
+  const wb = XLSX.utils.book_new(), fs = $("fSess").value;
+  const totK = totalsByProduct("kapaliyol", fs), totD = totalsByProduct("depo", fs), byLoc = new Map(), meta = new Map();
+  for (const r of counts.values()) if (r.kart_kodu && (!fs || r.sayim_adi === fs)) {
+    const k = r.kart_kodu + "|" + r.lokasyon; byLoc.set(k, (byLoc.get(k) || 0) + Number(r.miktar));
+    const m = meta.get(r.kart_kodu) || { raf: 0, recs: [], ses: new Set(), say: new Set(), sube: new Set(), lok: new Set() };
+    if (lokInfo(r.lokasyon).raf) m.raf += Number(r.miktar); m.recs.push(r);
+    m.ses.add(r.sayim_adi || ""); m.say.add(r.sayan || ""); m.sube.add(SUBE_ADI[subeOf(r.lokasyon)]); m.lok.add(r.lokasyon); meta.set(r.kart_kodu, m);
+  }
+  const ozet = [], rafa = [], fLocs = lokIds([...byLoc.keys()].map(k => k.slice(k.indexOf("|") + 1)));
+  for (const p of products) {
+    if (p.sayim_disi) continue;
+    const ck = totK.get(p.kart_kodu), cd = totD.get(p.kart_kodu), sk = systemFor(p, "kapaliyol"), sd = systemFor(p, "depo");
+    const nk = ck || 0, nd = cd || 0;
+    if (ck === undefined && cd === undefined && (fs || (sk === 0 && sd === 0))) continue;
+    const mt = meta.get(p.kart_kodu) || { raf: 0, recs: [], ses: new Set(), say: new Set(), sube: new Set(), lok: new Set() };
+    const lv = id => byLoc.get(p.kart_kodu + "|" + id) || 0;
+    const raf = mt.raf, dep = lv("Mağaza Depo");
+    const uyari = (raf === 0 && dep > 0) ? "Rafa ürün koyulmalı" : "";
+    const row = { "Kart Kodu": p.kart_kodu, "Stok Adı": p.ad, "Barkod": p.barkod || "", "Miktar": nk + nd, "Sayım Listesi": joinSet(mt.ses), "Sayım Yapan": joinSet(mt.say),
+      "Lokasyon": joinSet(mt.sube), "Sayıldığı Bölüm": joinSet(mt.lok), "Sisteme Eklendi": addedLabel(mt.recs), "Uyarı": uyari };
+    for (const id of fLocs) row[id] = lv(id);
+    if (uyari) rafa.push({ "Kart Kodu": p.kart_kodu, "Stok Adı": p.ad, "Barkod": p.barkod || "", "Mağaza Depo": lv("Mağaza Depo"), "Sayım Listesi": joinSet(mt.ses), "Uyarı": uyari });
+    Object.assign(row, { "Evdek Kapalıyol SAYILAN (toplam)": nk, "Evdek Kapalıyol SİSTEM": sk, "Evdek Kapalıyol FARK": nk - sk,
+      "Evdek Depo SAYILAN": nd, "Evdek Depo SİSTEM": sd, "Evdek Depo FARK": nd - sd,
+      "Durum": (ck === undefined && cd === undefined) ? "Hiç sayılmadı" : (nk - sk === 0 && nd - sd === 0 ? "Tutuyor" : "Fark var") });
+    ozet.push(row);
+  }
+  ozet.sort((a, b) => (a["Durum"] === "Hiç sayılmadı") - (b["Durum"] === "Hiç sayılmadı") || (Math.abs(b["Evdek Kapalıyol FARK"]) + Math.abs(b["Evdek Depo FARK"])) - (Math.abs(a["Evdek Kapalıyol FARK"]) + Math.abs(a["Evdek Depo FARK"])));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ozet.length ? ozet : [{ "Kart Kodu": "(kayıt yok)" }]), "Farklar (iki şube)");
+  rafa.sort((a, b) => a["Stok Adı"].localeCompare(b["Stok Adı"], "tr"));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rafa.length ? rafa : [{ "Kart Kodu": "(rafa konulacak ürün yok)" }]), "Rafa konulacaklar");
+  const locRows = [...counts.values()].filter(r => !fs || r.sayim_adi === fs).map(r => { const p = r.kart_kodu ? byCode.get(r.kart_kodu) : null;
+    return { "Kart Kodu": r.kart_kodu || "", "Stok Adı": p ? p.ad : "LİSTEDE YOK", "Barkod": r.barkod || "", "Miktar": Number(r.miktar), "Sayım Listesi": r.sayim_adi || "", "Sayım Yapan": r.sayan || "", "Lokasyon": SUBE_ADI[subeOf(r.lokasyon)], "Sayıldığı Bölüm": r.lokasyon, "Sisteme Eklendi": recAdded(r) ? "Evet" : "Hayır", "Zaman": new Date(r.created_at).toLocaleString("tr-TR") }; });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(locRows.length ? locRows : [{ "Zaman": "(kayıt yok)" }]), "Tüm kayıtlar");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(unknownExportRows(fs).length ? unknownExportRows(fs) : [{ "Barkod": "(listede olmayan barkod yok)" }]), "Listede olmayanlar");
+  XLSX.writeFile(wb, fileSafe(`${fs || "Tüm sayımlar"} - Fark raporu - ${stamp()}`) + ".xlsx");
+};
+function erpRows(sube, onlySess) {
+  const m = new Map();
+  for (const r of counts.values()) {
+    if (!r.kart_kodu || subeOf(r.lokasyon) !== sube || (onlySess && r.sayim_adi !== onlySess)) continue;
+    const o = m.get(r.kart_kodu) || { n: 0, raf: 0, md: 0, recs: [], ses: new Set(), say: new Set(), lok: new Set() };
+    o.recs.push(r); o.n += Number(r.miktar); if (lokInfo(r.lokasyon).raf) o.raf += Number(r.miktar); if (r.lokasyon === "Mağaza Depo") o.md += Number(r.miktar); o.ses.add(r.sayim_adi || ""); o.say.add(r.sayan || ""); o.lok.add(r.lokasyon); m.set(r.kart_kodu, o);
+  }
+  return [...m.entries()].map(([k, o]) => { const p = byCode.get(k) || {}; return { "Kart Kodu": k, "Stok Adı": p.ad || "", "Barkod": p.barkod || "", "Miktar": o.n,
+      "Sayım Listesi": joinSet(o.ses), "Sayım Yapan": joinSet(o.say), "Lokasyon": SUBE_ADI[sube], "Sayıldığı Bölüm": joinSet(o.lok), "Sisteme Eklendi": addedLabel(o.recs),
+      ...(sube === "kapaliyol" ? { "Uyarı": (o.raf === 0 && o.md > 0) ? "Rafa ürün koyulmalı" : "" } : {}) }; })
+    .sort((a, b) => a["Stok Adı"].localeCompare(b["Stok Adı"], "tr"));
+}
+$("exportErp").onclick = () => {
+  const sube = $("fSube").value, fs = $("fSess").value, rows = erpRows(sube, fs);
+  if (!rows.length) { toast(`${SUBE_ADI[sube]} için ${fs ? `"${fs}" sayımında ` : ""}sayılmış ürün yok`, 3500); return; }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), SUBE_ADI[sube]);
+  const unk = unknownExportRows(fs).filter(r => r["Lokasyon"] === SUBE_ADI[sube]);
+  if (unk.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(unk), "Listede olmayanlar");
+  XLSX.writeFile(wb, fileSafe(`${fs || "Tüm sayımlar"} - ${SUBE_ADI[sube]}`) + ".xlsx");
+  autoMarkErp(sube, fs);
+};
+// Erp12 dosyası indirilince / kopyalanınca: içindeki sayımlar o şube için "Erp12'ye eklendi" işaretlenir (Taha, 15 Ara)
+async function autoMarkErp(sube, fs) {
+  const names = fs ? [fs] : [...new Set([...counts.values()].filter(r => r.sayim_adi && subeOf(r.lokasyon) === sube).map(r => r.sayim_adi))];
+  if (!names.length) return;
+  const col = ERP_COL[sube], now = new Date().toISOString();
+  const { data, error } = await sb.from("sayim_listeleri").upsert(names.map(ad => ({ ad, [col]: now, [col + "_kisi"]: me }))).select();
+  if (error) { toast("İşaretlenemedi: " + error.message, 4000); return; }
+  for (const l of data || []) lists.set(l.ad, l);
+  renderAllSess(); if (currentTab === "fark") renderFark();
+  toast(`${names.length === 1 ? `"${names[0]}"` : names.length + " sayım"} · ${SUBE_ADI[sube]}: Erp12'ye eklendi olarak işaretlendi`, 3500);
+}
+$("copyErp").onclick = async () => {
+  const rows = erpRows($("fSube").value, $("fSess").value);
+  const tsv = rows.map(r => [r["Barkod"] || r["Kart Kodu"], String(r["Miktar"]).replace(".", ",")].join("\t")).join("\r\n");
+  try { await navigator.clipboard.writeText(tsv); toast(`${rows.length} satır panoya kopyalandı (Barkod, Miktar)`); if (rows.length) autoMarkErp($("fSube").value, $("fSess").value); } catch (e) { toast("Kopyalanamadı: " + e.message, 4000); }
+};
+
+// ===== Ayarlar =====
+function renderRecent() {
+  const mine = [...counts.values()].filter(r => r.sayan === me).sort((a, b) => b.id - a.id).slice(0, 30);
+  $("myRecent").innerHTML = mine.length ? `<table>${mine.map(r => { const p = r.kart_kodu ? byCode.get(r.kart_kodu) : null;
+    return `<tr><td>${esc(p ? p.ad : "Listede yok: " + r.barkod)}<div class="meta">${esc(r.sayim_adi || "")} · ${esc(r.lokasyon)} · ${new Date(r.created_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</div></td><td class="n">${fmt(r.miktar)}</td>
+    <td class="n"><button class="btn bad" style="padding:4px 8px" data-del="${r.id}">Sil</button></td></tr>`; }).join("")}</table>` : `<p class="muted">Henüz kayıt yok.</p>`;
+  $("myRecent").querySelectorAll("[data-del]").forEach(b => b.onclick = () => delCount(Number(b.dataset.del)));
+}
+function setName(n) { me = n.trim(); localStorage.setItem("name", me); $("whoLbl").textContent = me; $("nameIn").value = me; }
+$("nameSave").onclick = () => { if ($("nameIn").value.trim()) { setName($("nameIn").value); toast("Kaydedildi"); } };
+$("nameFirstSave").onclick = () => { if ($("nameFirst").value.trim()) { setName($("nameFirst").value); $("nameModal").classList.add("hidden"); } };
+$("prodFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const msg = $("prodUpMsg"); msg.textContent = "Dosya okunuyor…";
+  try {
+    const wb = f.name.toLowerCase().endsWith(".csv")
+      ? XLSX.read(await f.text(), { type: "string", raw: true })
+      : XLSX.read(await f.arrayBuffer(), { type: "array" });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: false, defval: "" });
+    const num = v => { const n = Number(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; };
+    const seen = new Set(), data = [];
+    for (const r of rows) {
+      const k = String(r.kart_kodu || "").trim(); if (!k || seen.has(k)) continue; seen.add(k);
+      data.push({ kart_kodu: k, barkod: String(r.barkod || "").trim() || null, ad: r.ad, marka: r.marka || null, birim: r.birim || "Adet",
+                  sistem_kapaliyol: num(r.sistem_kapaliyol), sistem_depo: num(r.sistem_depo),
+                  sayim_disi: ["1", "true", "evet", "TRUE", "True"].includes(String(r.sayim_disi || "").trim()) });
+    }
+    if (!data.length) { msg.textContent = "Dosyada uygun satır bulunamadı. Sütun adlarını kontrol edin."; return; }
+    for (let i = 0; i < data.length; i += 500) {
+      const { error } = await sb.from("urunler").upsert(data.slice(i, i + 500), { onConflict: "kart_kodu" });
+      if (error) throw error;
+      msg.textContent = `Yükleniyor… ${Math.min(i + 500, data.length)} / ${data.length}`;
+    }
+    msg.textContent = `${data.length} ürün yüklendi.`; await loadAll();
+  } catch (err) { msg.textContent = "Hata: " + (err.message || err); }
+  e.target.value = "";
+};
+$("reloadBtn").onclick =() => loadAll().catch(e => toast("Hata: " + e.message, 4000));
+
+// ===== Başlangıç =====
+(async () => {
+  setName(me); renderLocs(); renderSound();
+  if (!me) $("nameModal").classList.remove("hidden");
+  try { await loadAll(); subscribe(); }
+  catch (e) { $("loading").innerHTML = `<b>Bağlantı hatası:</b> ${esc(e.message || e)}<br><span class="muted">İnternet bağlantısını kontrol edip sayfayı yenileyin.</span>`; }
+})();
+</script>
+</body>
+</html>
