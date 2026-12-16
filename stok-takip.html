@@ -303,7 +303,7 @@ async function writeFile(force){
   finally{saving=false;renderFileStatus();}
   return merged;
 }
-function persist(){dirty=true;renderFileStatus();clearTimeout(saveTimer);if(fileHandle) saveTimer=setTimeout(()=>writeFile().then(m=>refresh(!m)),500);}
+function persist(){dirty=true;renderFileStatus();bulutSonra();clearTimeout(saveTimer);if(fileHandle) saveTimer=setTimeout(()=>writeFile().then(m=>refresh(!m)),500);}
 async function checkRemote(){
   if(!fileHandle||saving||dirty) return;
   try{
@@ -325,7 +325,9 @@ async function loadJSONFile(file){
 function renderFileStatus(){
   const el=$('#fileStatus');
   if(fileHandle){el.className='ok';el.textContent='Veri dosyası: '+fileHandle.name+(saving?' · kaydediliyor…':dirty?' · kaydedilecek':lastSaved?' · kaydedildi '+lastSaved.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'');}
-  else{el.className='bad';el.textContent='Veri dosyası bağlı değil — değişiklikler kaydedilmiyor';}
+  else if(bulutAnahtar){el.className=bulutHata?'bad':'ok';el.textContent='Bulut kopyası (şifreli)'+(bulutHata?' · hata — Veriler sekmesine bakın':bulutDurum?' · '+bulutDurum:bulutSon?' · eşitlendi '+bulutSon.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'');}
+  else{el.className='bad';el.textContent='Veri bağlı değil — buraya dokunup bulut eşitlemeyi açın';}
+  el.style.cursor='pointer';el.onclick=()=>{$('#tabs [data-t=veri]').click();setTimeout(()=>{const k=$('#bulutKart');if(k) k.scrollIntoView({behavior:'smooth',block:'start'});},60);};
 }
 
 /* ============ CSV okuma ============ */
@@ -913,6 +915,7 @@ function rVeri(){
     <label class="b sm">Kopyadan veri ekle<input type="file" id="fUp" accept=".json" hidden></label>
     <label class="small">Bu bilgisayarın adı <input type="text" id="pcName" value="${esc(pcName)}" style="width:160px"></label></div>
   </div>
+  <div class="card" id="bulutKart">${bulutKartHTML()}</div>
   <div class="card"><h2>Rapor yükle</h2>
    <div class="row" style="margin-bottom:10px"><label>Rapor türü <select id="upType"><option value="auto" selected>Kendisi bulsun (önerilen)</option>${Object.entries(TYPES).map(([k,t])=>`<option value="${k}">${t.label}${have(k)?' ✓':''}</option>`).join('')}</select></label>
     <label class="b p">Dosya seç<input type="file" id="upFile" accept=".csv,.txt,.xlsx,.xls" multiple hidden></label></div>
@@ -938,7 +941,7 @@ function rVeri(){
   if($('#fOpen')) $('#fOpen').onclick=openDataFile;
   if($('#fNew')) $('#fNew').onclick=createDataFile;
   if($('#fChk')) $('#fChk').onclick=checkRemote;
-  $('#fDl').onclick=downloadJSON;
+  $('#fDl').onclick=downloadJSON;renderBulutKart();
   $('#fUp').onchange=e=>{if(e.target.files[0]) loadJSONFile(e.target.files[0]);};
   $('#pcName').onchange=e=>{pcName=e.target.value.trim()||PC;lsSet('evdek-stok-pc',pcName);refresh();};
   $('#upFile').onchange=e=>{const L=[...e.target.files];e.target.value='';if(L.length) queueImports(L,$('#upType').value);};
@@ -2264,8 +2267,126 @@ window.addEventListener('focus',checkRemote);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) checkRemote();});
 setInterval(checkRemote,60000);
 window.addEventListener('beforeunload',e=>{if(dirty&&fileHandle){e.preventDefault();e.returnValue='';}});
+/* ============ Şifreli bulut eşitleme (telefon için) ============ */
+const BL={url:'https://ldjqynrgeoonllapowfl.supabase.co',key:'sb_publishable_qH9evMgfxrPJtJlM6jhf-Q_3r75vLqt',kova:'stok-takip',yol:'veri.bin',oturum:'evdek-satis-oturum'};
+let bulutAnahtar=null,bulutTuz=null,bulutDurum='',bulutSon=null,bulutCalisiyor=false,bulutTimer=null,bulutHata='';
+function blOturumOku(){try{const o=JSON.parse(localStorage.getItem(BL.oturum)||'null');if(!o) return null;return o.currentSession||o;}catch(e){return null;}}
+async function blToken(){
+  let s=blOturumOku();if(!s||!s.access_token) throw new Error('GIRIS');
+  if(s.expires_at&&s.expires_at*1000<Date.now()+60000&&s.refresh_token){
+    const r=await fetch(BL.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:BL.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+    if(!r.ok) throw new Error('GIRIS');
+    const n=await r.json();localStorage.setItem(BL.oturum,JSON.stringify(n));s=n;
+  }
+  return s.access_token;
+}
+async function blAnahtarTuret(parola,tuz){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(parola),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:tuz,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+const BL_SIHIR=new TextEncoder().encode('EVDK1');
+async function blIndir(){
+  const t=await blToken();
+  const r=await fetch(BL.url+'/storage/v1/object/authenticated/'+BL.kova+'/'+BL.yol+'?t='+Date.now(),{headers:{apikey:BL.key,Authorization:'Bearer '+t},cache:'no-store'});
+  if(r.status===400||r.status===404){const x=await r.text();if(/not.?found/i.test(x)) return null;throw new Error('Bulut: '+x.slice(0,120));}
+  if(r.status===401||r.status===403) throw new Error('YETKI');
+  if(!r.ok) throw new Error('Bulut: '+r.status);
+  const b=new Uint8Array(await r.arrayBuffer());
+  for(let i=0;i<5;i++) if(b[i]!==BL_SIHIR[i]) throw new Error('Buluttaki dosya tanınmadı.');
+  return {tuz:b.slice(5,21),iv:b.slice(21,33),veri:b.slice(33)};
+}
+async function blCoz(p,anahtar){
+  let duz;try{duz=await crypto.subtle.decrypt({name:'AES-GCM',iv:p.iv},anahtar,p.veri);}catch(e){throw new Error('PAROLA');}
+  const txt=await new Response(new Blob([duz]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return normalizeDB(JSON.parse(txt));
+}
+async function blYukle(){
+  const t=await blToken();
+  const sik=await new Response(new Blob([JSON.stringify(DB)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const sif=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},bulutAnahtar,sik));
+  const b=new Uint8Array(33+sif.length);b.set(BL_SIHIR,0);b.set(bulutTuz,5);b.set(iv,21);b.set(sif,33);
+  const r=await fetch(BL.url+'/storage/v1/object/'+BL.kova+'/'+BL.yol,{method:'POST',headers:{apikey:BL.key,Authorization:'Bearer '+t,'x-upsert':'true','Content-Type':'application/octet-stream','cache-control':'no-cache'},body:b});
+  if(r.status===401||r.status===403) throw new Error('YETKI');
+  if(!r.ok) throw new Error('Bulut kaydı: '+(await r.text()).slice(0,160));
+}
+function blHataMetni(e){
+  const m=e&&e.message||String(e);
+  if(m==='GIRIS') return 'Önce Satış uygulamasında yönetici hesabıyla giriş yapın (☰ Uygulamalar › Satış), sonra buraya dönün.';
+  if(m==='YETKI') return 'Bulut kopyasını yalnızca yönetici açabilir. Satış uygulamasında yönetici hesabıyla giriş yapın.';
+  if(m==='PAROLA') return 'Parola yanlış.';
+  return m;
+}
+/* Buluttakini indirip birleştirir, sonra birleşik veriyi şifreleyip geri yükler. */
+async function bulutEsitle(sessiz){
+  if(!bulutAnahtar||bulutCalisiyor) return;
+  bulutCalisiyor=true;bulutDurum='eşitleniyor…';renderFileStatus();renderBulutKart();
+  try{
+    const p=await blIndir();
+    let degisti=false;
+    if(p){
+      if(bulutTuz&&p.tuz.join()!==bulutTuz.join()) throw new Error('Buluttaki kopya başka bir parolayla kaydedilmiş. "Bu cihazda parolayı unut" deyip doğru parolayı girin.');
+      const uzak=await blCoz(p,bulutAnahtar);
+      const once=JSON.stringify(DB);DB=merge(DB,uzak);degisti=JSON.stringify(DB)!==once;
+    }
+    await blYukle();
+    bulutSon=new Date();bulutHata='';bulutDurum='';
+    if(degisti){if(fileHandle) await writeFile(true);refresh();autoTab();if(!sessiz) toast('Buluttaki veriler alındı.');}
+    else if(!sessiz) toast('Bulut kopyası güncel.');
+  }catch(e){bulutHata=blHataMetni(e);bulutDurum='';if(!sessiz) toast(bulutHata,'err');}
+  finally{bulutCalisiyor=false;renderFileStatus();renderBulutKart();}
+}
+function bulutSonra(){if(!bulutAnahtar) return;clearTimeout(bulutTimer);bulutTimer=setTimeout(()=>bulutEsitle(true),fileHandle?15000:3000);}
+async function bulutAc(parola,hatirla){
+  if(!parola||parola.length<8){toast('Parola en az 8 karakter olmalı.','err');return;}
+  bulutCalisiyor=true;bulutDurum='parola kontrol ediliyor…';renderBulutKart();
+  try{
+    const p=await blIndir();
+    let tuz,anahtar;
+    if(p){tuz=p.tuz;anahtar=await blAnahtarTuret(parola,tuz);await blCoz(p,anahtar);}
+    else{tuz=crypto.getRandomValues(new Uint8Array(16));anahtar=await blAnahtarTuret(parola,tuz);}
+    bulutAnahtar=anahtar;bulutTuz=tuz;bulutHata='';
+    if(hatirla) await kvSet('bulut',{anahtar,tuz});
+    bulutCalisiyor=false;
+    await bulutEsitle(true);
+    toast(p?'Bulut kopyası açıldı.':'Bulut kopyası oluşturuldu. Telefonda aynı parolayla açabilirsiniz.');
+  }catch(e){bulutHata=blHataMetni(e);toast(bulutHata,'err');}
+  finally{bulutCalisiyor=false;bulutDurum='';renderFileStatus();renderBulutKart();}
+}
+async function bulutUnut(){bulutAnahtar=null;bulutTuz=null;bulutSon=null;bulutHata='';await kvSet('bulut',null);renderFileStatus();renderBulutKart();toast('Parola bu cihazdan silindi.');}
+function bulutKartHTML(){
+  const giris=!!(blOturumOku()||{}).access_token;
+  let ic;
+  if(bulutAnahtar){
+    ic=`<p class="small" style="margin-top:0"><span class="tag ok">açık</span> Veriler şifreli olarak buluta kaydediliyor ve bu cihazda her açılışta buluttan alınıyor.${bulutSon?' Son eşitleme: '+bulutSon.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):''}${bulutDurum?' · '+esc(bulutDurum):''}</p>
+     ${bulutHata?`<div class="al w">${esc(bulutHata)}</div>`:''}
+     <div class="row"><button class="b p sm" id="blSimdi">Şimdi eşitle</button><button class="b sm" id="blUnut">Bu cihazda parolayı unut</button></div>`;
+  }else{
+    ic=`<p class="small mut" style="margin-top:0">Telefonda dosya seçmeden açmak için: Mac'te bir parola belirleyip eşitlemeyi açın, telefonda aynı parolayı girin. Veriler bu cihazda parolanızla şifrelenir; sunucuda yalnızca şifreli hali durur, parola hiçbir yere gönderilmez. Parolayı unutursanız bulut kopyası açılamaz (Mac'teki veri dosyanız etkilenmez).</p>
+     ${giris?'':`<div class="al w">Önce <a href="./">Satış</a> uygulamasında yönetici hesabıyla giriş yapın, sonra buraya dönün.</div>`}
+     ${bulutHata?`<div class="al w">${esc(bulutHata)}</div>`:''}
+     <div class="row"><label>Parola <input type="password" id="blParola" autocomplete="new-password" style="width:200px"></label>
+      <label class="small"><input type="checkbox" id="blHatirla" checked> Bu cihazda hatırla</label>
+      <button class="b p" id="blAc" ${bulutCalisiyor?'disabled':''}>${bulutCalisiyor?esc(bulutDurum||'…'):'Bulut eşitlemeyi aç'}</button></div>`;
+  }
+  return `<h2>Telefon / bulut eşitleme (şifreli)</h2>${ic}`;
+}
+function renderBulutKart(){
+  const el=$('#bulutKart');if(!el) return;
+  el.innerHTML=bulutKartHTML();
+  if($('#blAc')) $('#blAc').onclick=()=>bulutAc($('#blParola').value,$('#blHatirla').checked);
+  if($('#blParola')) $('#blParola').onkeydown=e=>{if(e.key==='Enter') $('#blAc').click();};
+  if($('#blSimdi')) $('#blSimdi').onclick=()=>bulutEsitle(false);
+  if($('#blUnut')) $('#blUnut').onclick=bulutUnut;
+}
+async function bulutBaslat(){
+  try{const k=await kvGet('bulut');if(k&&k.anahtar&&k.tuz){bulutAnahtar=k.anahtar;bulutTuz=k.tuz;await bulutEsitle(true);}}catch(e){}
+  renderFileStatus();renderBulutKart();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&bulutAnahtar) bulutEsitle(true);});
 (async function init(){
   refresh();autoTab();
+  bulutBaslat();
   if(!FS_OK) return;
   const h=await kvGet('handle');
   if(h){
