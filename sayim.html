@@ -76,6 +76,9 @@
   .sfs > div { min-width:50px; } .sfs span { display:block; font-size:11px; color:#777; } .sfs b { font-size:16px; } .sfs i { display:block; font-size:11px; color:#777; font-style:normal; }
   .sfs .up b { color:#a15c00; } .sfs .dn b { color:#b3261e; } .sfs .eq b { color:#1e7a46; }
   @media (max-width:480px) { .sfr { flex-wrap:wrap; } .sfs { width:100%; justify-content:space-between; } }
+  .bkform { background:#f7f7f5; border-radius:10px; padding:10px; }
+  .bkform input { margin-top:6px; }
+  .lnk { background:none; border:0; color:#1f5fa8; padding:4px 0; font-size:13px; cursor:pointer; text-decoration:underline; }
   .bagnot { border-left:4px solid var(--ok) !important; }
   .bagnot b { color:var(--ok); }
   .bagnot table { margin-top:8px; }
@@ -239,7 +242,7 @@
     </div>
     <div class="card">
       <h2>Ürün listesi yükle</h2>
-      <p class="muted">urunler.csv dosyasını seçin (kart_kodu, barkod, ad, marka, birim, sistem_kapaliyol, sistem_depo, sayim_disi). Aynı kart koduna sahip ürünler güncellenir; sayımlar silinmez.</p>
+      <p class="muted">ERP12'den indirdiğiniz ürün listesini (Excel ya da CSV) olduğu gibi seçin. Kart/stok kodu, barkod, stok adı, marka, birim, mağaza ve depo miktarı sütunları kendiliğinden tanınır. Dosyada olmayan bilgi değişmez; sayımlar silinmez. Yeni eklenen barkodlarla yapılmış "listede olmayan" sayımlar ürüne bağlanır.</p>
       <input type="file" id="prodFile" accept=".csv,.xls,.xlsx">
       <p class="muted" id="prodUpMsg"></p>
     </div>
@@ -541,7 +544,7 @@ function showTab(t) {
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 // Elle sayı yazılırken ekran yenilenmesin; yazma bitince yenilenir
-const EDIT_AREAS = "#prodCard, #farkList, #lines";
+const EDIT_AREAS = "#prodCard, #farkList, #lines, #unknownCard";
 const editingIn = sel => { const a = document.activeElement; return !!(a && (a.tagName === "INPUT" || a.tagName === "SELECT") && a.closest(sel)); };
 let pendingRefresh = false;
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRefresh && !editingIn(EDIT_AREAS)) refreshOpenViews(); }, 400));
@@ -964,7 +967,51 @@ function renderFark() {
   }
   const unk = unknownRows(sube, fs, fk);
   $("unknownCard").innerHTML = `<h2>Listede olmayan barkodlar (${unk.length})</h2><button class="btn" id="exportUnk" style="width:100%;margin:4px 0 10px">Listede olmayanları Excel'e aktar (iki şube)</button>` + (unk.length ? `<table><tr><th>Barkod</th><th>Lokasyon</th><th class="n">Adet</th></tr>
-    ${unk.map(u => `<tr><td>${esc(u.barkod)}<div>${[...u.sayan].filter(Boolean).map(n => `<span class="kisi">${esc(n)}</span>`).join("")}</div></td><td>${esc([...u.lok].join(", "))}</td><td class="n">${fmt(u.miktar)}</td></tr>`).join("")}</table>` : `<p class="muted">Yok.</p>`);
+    ${unk.map(u => `<tr><td>${esc(u.barkod)}<div>${[...u.sayan].filter(Boolean).map(n => `<span class="kisi">${esc(n)}</span>`).join("")}</div>${bagBk === u.barkod ? "" : `<button class="lnk" data-bk="${esc(u.barkod)}">Kart kodu yazıp bağla</button>`}</td><td>${esc([...u.lok].join(", "))}</td><td class="n">${fmt(u.miktar)}</td></tr>${bagBk === u.barkod ? `<tr><td colspan="3"><div class="bkform">
+      <div class="meta">ERP12'de açtığınız ürünün kart kodunu yazın. Bu barkodla yapılan tüm sayımlar o ürüne bağlanır.</div>
+      <input type="text" id="bkKod" placeholder="Kart kodu (ör. 005AR248454)" autocomplete="off" value="${esc(bagKod)}">
+      <div class="meta" id="bkBul"></div>
+      <input type="text" id="bkAd" class="hidden" placeholder="Ürün adı (listede olmadığı için)" autocomplete="off">
+      <div class="row" style="margin-top:8px"><button class="btn" id="bkVazgec">Vazgeç</button><button class="btn ok" id="bkTamam">Bağla</button></div>
+    </div></td></tr>` : ""}`).join("")}</table>` : `<p class="muted">Yok.</p>`);
+  $("unknownCard").querySelectorAll("[data-bk]").forEach(b => b.onclick = () => { bagBk = b.dataset.bk; bagKod = ""; renderFark(); setTimeout(() => $("bkKod") && $("bkKod").focus(), 50); });
+  if (bagBk && $("bkKod")) {
+    const bul = () => { const k = $("bkKod").value.trim(), p = byCode.get(k); bagKod = $("bkKod").value;
+      $("bkBul").innerHTML = !k ? "" : p ? `Ürün: <b>${esc(p.ad)}</b>${p.barkod && p.barkod !== bagBk ? ` <span class="muted">(listedeki barkodu ${esc(p.barkod)})</span>` : ""}` : "Bu kod ürün listesinde yok; ürün adını yazın, listeye eklenir.";
+      $("bkAd").classList.toggle("hidden", !k || !!p); };
+    $("bkKod").oninput = bul; bul();
+    $("bkVazgec").onclick = () => { bagBk = null; bagKod = ""; renderFark(); };
+    $("bkTamam").onclick = () => barkodBagla(bagBk, $("bkKod").value, $("bkAd").value);
+    $("bkKod").onkeydown = $("bkAd").onkeydown = e => { if (e.key === "Enter") $("bkTamam").click(); };
+  }
+}
+let bagBk = null, bagKod = "";
+// Listede olmayan barkodu ERP12 kart koduna bağla (gerekirse ürünü listeye ekler)
+async function barkodBagla(bk, kod, ad) {
+  kod = String(kod || "").trim(); ad = String(ad || "").trim();
+  if (!kod) { toast("Kart kodunu yazın"); return; }
+  let p = byCode.get(kod);
+  try {
+    if (!p) {
+      if (!ad) { toast("Ürün adını yazın"); $("bkAd").classList.remove("hidden"); $("bkAd").focus(); return; }
+      const { data, error } = await sb.from("urunler").insert({ kart_kodu: kod, barkod: bk, ad, birim: "Adet", sistem_kapaliyol: 0, sistem_depo: 0 }).select().single();
+      if (error) throw error;
+      p = data; products.push(p); byCode.set(kod, p); byBarcode.set(bk, p);
+    } else if (!p.barkod) {
+      const { error } = await sb.from("urunler").update({ barkod: bk }).eq("kart_kodu", kod);
+      if (error) throw error;
+      p.barkod = bk; byBarcode.set(bk, p);
+    }
+    const zaman = new Date().toISOString();
+    const { error: e2 } = await sb.from("sayimlar").update({ kart_kodu: kod, baglandi: zaman }).is("kart_kodu", null).eq("barkod", bk);
+    if (e2) throw e2;
+    const { data: rows, error: e3 } = await sb.from("sayimlar").select("*").eq("barkod", bk).eq("silindi", false);
+    if (e3) throw e3;
+    let n = 0; for (const r of rows || []) { counts.set(r.id, r); if (r.kart_kodu === kod) n++; }
+    bagBk = null; bagKod = "";
+    toast(`${p.ad}: ${n} sayım kaydı bağlandı`, 3500);
+    renderFark(); bagNotu();
+  } catch (err) { toast("Bağlanamadı: " + (err.message || err), 4000); }
 }
 function unknownExportRows(onlySess) {
   const m = new Map();
@@ -1077,6 +1124,41 @@ function renderRecent() {
 function setName(n) { me = n.trim(); localStorage.setItem("name", me); $("whoLbl").textContent = me; $("nameIn").value = me; }
 $("nameSave").onclick = () => { if ($("nameIn").value.trim()) { setName($("nameIn").value); toast("Kaydedildi"); } };
 $("nameFirstSave").onclick = () => { if ($("nameFirst").value.trim()) { setName($("nameFirst").value); $("nameModal").classList.add("hidden"); } };
+// ERP12'den gelen dosyayı olduğu gibi okur: başlık satırını ve sütun adlarını kendisi bulur.
+const KOLON = {
+  kart_kodu: ["kartkodu", "stokkodu", "stokkartkodu", "urunkodu", "malzemekodu", "kod"],
+  barkod: ["barkod", "barkodu", "barkodno", "barcode", "anabarkod"],
+  ad: ["ad", "adi", "stokadi", "urunadi", "stokismi", "aciklama", "malzemeadi", "stokkartadi"],
+  marka: ["marka", "markasi", "markaadi"],
+  birim: ["birim", "birimi", "anabirim"],
+  sistem_kapaliyol: ["sistemkapaliyol", "kapaliyol", "evdekkapaliyol", "magaza", "magazamiktar", "magazastok"],
+  sistem_depo: ["sistemdepo", "depo", "evdekdepo", "anadepo", "depomiktar", "depostok"],
+  sayim_disi: ["sayimdisi"]
+};
+const kolonAdi = t => String(t || "").toLocaleLowerCase("tr-TR").replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c").replace(/[^a-z0-9]/g, "");
+function urunDosyasiOku(wb) {
+  const sat = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" });
+  let bas = -1, kolon = {};
+  for (let i = 0; i < Math.min(sat.length, 30) && bas < 0; i++) {
+    const k = {}, adlar = sat[i].map(kolonAdi);
+    for (const [alan, es] of Object.entries(KOLON)) { const j = es.map(e => adlar.indexOf(e)).find(j => j >= 0); if (j !== undefined) k[alan] = j + 1; }
+    if (k.kart_kodu) { bas = i; kolon = k; }
+  }
+  if (bas < 0) return { data: [], kolon: {} };
+  const num = v => { let t = String(v).trim().replace(/\s/g, ""); if (t.includes(",")) t = t.replace(/\./g, "").replace(",", "."); const n = Number(t); return isNaN(n) ? 0 : n; };
+  const al = (r, alan) => kolon[alan] ? String(r[kolon[alan] - 1] ?? "").trim() : "";
+  const seen = new Set(), data = [];
+  for (const r of sat.slice(bas + 1)) {
+    const k = al(r, "kart_kodu"); if (!k || seen.has(k)) continue; seen.add(k);
+    const eski = byCode.get(k) || {};
+    data.push({ kart_kodu: k, barkod: al(r, "barkod") || eski.barkod || null, ad: al(r, "ad") || eski.ad || k,
+                marka: al(r, "marka") || eski.marka || null, birim: al(r, "birim") || eski.birim || "Adet",
+                sistem_kapaliyol: kolon.sistem_kapaliyol ? num(al(r, "sistem_kapaliyol")) : Number(eski.sistem_kapaliyol) || 0,
+                sistem_depo: kolon.sistem_depo ? num(al(r, "sistem_depo")) : Number(eski.sistem_depo) || 0,
+                sayim_disi: kolon.sayim_disi ? ["1", "true", "evet"].includes(al(r, "sayim_disi").toLowerCase()) : !!eski.sayim_disi });
+  }
+  return { data, kolon };
+}
 $("prodFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   const msg = $("prodUpMsg"); msg.textContent = "Dosya okunuyor…";
@@ -1084,22 +1166,17 @@ $("prodFile").onchange = async e => {
     const wb = f.name.toLowerCase().endsWith(".csv")
       ? XLSX.read(await f.text(), { type: "string", raw: true })
       : XLSX.read(await f.arrayBuffer(), { type: "array" });
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { raw: false, defval: "" });
-    const num = v => { const n = Number(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; };
-    const seen = new Set(), data = [];
-    for (const r of rows) {
-      const k = String(r.kart_kodu || "").trim(); if (!k || seen.has(k)) continue; seen.add(k);
-      data.push({ kart_kodu: k, barkod: String(r.barkod || "").trim() || null, ad: r.ad, marka: r.marka || null, birim: r.birim || "Adet",
-                  sistem_kapaliyol: num(r.sistem_kapaliyol), sistem_depo: num(r.sistem_depo),
-                  sayim_disi: ["1", "true", "evet", "TRUE", "True"].includes(String(r.sayim_disi || "").trim()) });
-    }
-    if (!data.length) { msg.textContent = "Dosyada uygun satır bulunamadı. Sütun adlarını kontrol edin."; return; }
+    const { data, kolon } = urunDosyasiOku(wb);
+    if (!kolon.kart_kodu) { msg.textContent = "Dosyada kart kodu / stok kodu sütunu bulunamadı."; return; }
+    if (!data.length) { msg.textContent = "Dosyada uygun satır bulunamadı."; return; }
     for (let i = 0; i < data.length; i += 500) {
       const { error } = await sb.from("urunler").upsert(data.slice(i, i + 500), { onConflict: "kart_kodu" });
       if (error) throw error;
       msg.textContent = `Yükleniyor… ${Math.min(i + 500, data.length)} / ${data.length}`;
     }
-    msg.textContent = `${data.length} ürün yüklendi.`; await loadAll();
+    const yeni = data.filter(d => !byCode.has(d.kart_kodu)).length;
+    msg.textContent = `${data.length} ürün yüklendi (${yeni} yeni).` + (kolon.barkod ? "" : " Dosyada barkod sütunu yoktu; barkodlar değişmedi.") + (kolon.sistem_kapaliyol || kolon.sistem_depo ? "" : " Miktar sütunu yoktu; stok miktarları değişmedi.");
+    await loadAll();
   } catch (err) { msg.textContent = "Hata: " + (err.message || err); }
   e.target.value = "";
 };
