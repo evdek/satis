@@ -1124,6 +1124,12 @@ function renderRecent() {
 function setName(n) { me = n.trim(); localStorage.setItem("name", me); $("whoLbl").textContent = me; $("nameIn").value = me; }
 $("nameSave").onclick = () => { if ($("nameIn").value.trim()) { setName($("nameIn").value); toast("Kaydedildi"); } };
 $("nameFirstSave").onclick = () => { if ($("nameFirst").value.trim()) { setName($("nameFirst").value); $("nameModal").classList.add("hidden"); } };
+// CSV'yi doğru Türkçe karakterle oku: UTF-8 değilse Windows-1254 (ERP12/Excel Türkçe)
+async function csvMetni(f) {
+  const buf = await f.arrayBuffer();
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf).replace(/^\uFEFF/, ""); }
+  catch (e) { return new TextDecoder("windows-1254").decode(buf); }
+}
 // ERP12'den gelen dosyayı olduğu gibi okur: başlık satırını ve sütun adlarını kendisi bulur.
 const KOLON = {
   kart_kodu: ["kartkodu", "stokkodu", "stokkartkodu", "urunkodu", "malzemekodu", "kod"],
@@ -1164,9 +1170,10 @@ $("prodFile").onchange = async e => {
   const msg = $("prodUpMsg"); msg.textContent = "Dosya okunuyor…";
   try {
     const wb = f.name.toLowerCase().endsWith(".csv")
-      ? XLSX.read(await f.text(), { type: "string", raw: true })
+      ? XLSX.read(await csvMetni(f), { type: "string", raw: true })
       : XLSX.read(await f.arrayBuffer(), { type: "array" });
     const { data, kolon } = urunDosyasiOku(wb);
+    if (data.some(d => /\uFFFD/.test(d.ad || ""))) { msg.textContent = "Dosyadaki Türkçe karakterler okunamadı; yükleme yapılmadı. Dosyayı Excel (.xlsx) olarak kaydedip tekrar deneyin."; return; }
     if (!kolon.kart_kodu) { msg.textContent = "Dosyada kart kodu / stok kodu sütunu bulunamadı."; return; }
     if (!data.length) { msg.textContent = "Dosyada uygun satır bulunamadı."; return; }
     for (let i = 0; i < data.length; i += 500) {
