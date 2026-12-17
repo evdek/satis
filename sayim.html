@@ -57,10 +57,25 @@
   .erpbtn { border:1px solid var(--line); cursor:pointer; font:inherit; font-size:12px; margin:4px 4px 0 0; }
   .erpbtn.on { background:#e7f5ec; color:#1e7a3c; border-color:#bfe3cb; }
   .tag.warn { background:#fdecea; color:#b3261e; }
+  .tag.tt { background:#e6f4ea; color:#1e7a46; } .tag.fz { background:#fff3e0; color:#a15c00; }
   .fedit td { background:var(--bg); }
   .chips { display:flex; gap:6px; flex-wrap:wrap; }
   .chips button { border:1px solid var(--line); background:#fff; border-radius:20px; padding:7px 14px; font-size:14px; color:var(--mut); }
   .chips button.act { background:var(--pri); color:#fff; border-color:var(--pri); }
+  .ibtn { border:1px solid var(--line); background:#fff; border-radius:10px; width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; flex:none; cursor:pointer; color:#555; padding:0; }
+  .ibtn.sil { color:#b3261e; border-color:#f0d0cd; } .ibtn.sil:hover { background:#fdf1f0; }
+  .fkac { padding:0 0 10px; border-bottom:1px solid var(--line); margin-top:-4px; }
+  .fkac .btn.sm { padding:6px 12px; font-size:13px; }
+  .sfp { background:#f7f7f5; border-radius:12px; padding:10px 12px; margin:0 0 12px; cursor:default; }
+  .sfo { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; font-size:13px; }
+  .sfo .chk { margin-left:auto; display:flex; gap:6px; align-items:center; }
+  .sfr { display:flex; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
+  .sfl .sfr:first-child { margin-top:8px; }
+  .sfn { flex:1; min-width:0; } .sfn b { font-size:14px; font-weight:600; display:block; }
+  .sfs { display:flex; gap:12px; text-align:right; flex:none; }
+  .sfs > div { min-width:50px; } .sfs span { display:block; font-size:11px; color:#777; } .sfs b { font-size:16px; } .sfs i { display:block; font-size:11px; color:#777; font-style:normal; }
+  .sfs .up b { color:#a15c00; } .sfs .dn b { color:#b3261e; } .sfs .eq b { color:#1e7a46; }
+  @media (max-width:480px) { .sfr { flex-wrap:wrap; } .sfs { width:100%; justify-content:space-between; } }
   .kisi { display:inline-block; font-size:12px; padding:1px 8px; border-radius:20px; background:#eef2f7; color:#33475b; margin:2px 4px 0 0; }
   .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:20px; background:var(--bg); color:var(--mut); margin-right:4px; }
   .alertbox { border-radius:10px; padding:12px 14px; margin-bottom:10px; color:#fff; font-size:15px; }
@@ -208,6 +223,7 @@
       <h2>Sayan kişi</h2>
       <input type="text" id="nameIn" placeholder="Adınız">
       <button class="btn pri" style="margin-top:8px;width:100%" id="nameSave">Kaydet</button>
+      <div class="meta" id="nameNot" style="margin-top:6px"></div>
       <label class="chk" style="margin-top:12px"><input type="checkbox" id="soundChk"> Okutma sesi açık</label>
       <label class="chk"><input type="checkbox" id="vibChk"> Titreşim açık</label>
     </div>
@@ -387,6 +403,28 @@ async function setSessState(ad, durum) {
   editLine = null; renderSessions(); renderLines();
 }
 let lFiltre = localStorage.getItem("sayim-lf") || "hepsi";
+// Sayımlar: sayan kişi kendi saydığı ürünlerde sayılan (bu sayımda herkesin toplamı) ile sistem adedi farkını görür
+const farkAcik = new Set(); let farkYalniz = true;
+function sayimFarkHtml(ad) {
+  const benim = !yonetici || lFiltre === "ben";
+  const sat = [];
+  for (const sube of ["kapaliyol", "depo"]) {
+    const top = totalsByProduct(sube, ad), siz = totalsByProduct(sube, ad, me || "__yok__");
+    for (const [kod, n] of top) {
+      if (benim && !siz.has(kod)) continue;
+      const p = byCode.get(kod) || {}, sis = systemFor(p, sube), f = n - sis;
+      sat.push({ sube, kod, p, n, siz: siz.get(kod) || 0, sis, f });
+    }
+  }
+  const farkli = sat.filter(r => Math.abs(r.f) > 1e-9), goster = farkYalniz ? farkli : sat;
+  goster.sort((a, b) => Math.abs(b.f) - Math.abs(a.f) || String(a.p.ad || a.kod).localeCompare(String(b.p.ad || b.kod), "tr"));
+  const fazla = farkli.filter(r => r.f > 0).length, eksik = farkli.filter(r => r.f < 0).length;
+  return `<div class="sfp" onclick="event.stopPropagation()"><div class="sfo"><span>${sat.length} ürün${benim ? " (sizin saydıklarınız)" : ""}</span><span class="tag tt">${sat.length - farkli.length} tutuyor</span>${fazla ? `<span class="tag fz">${fazla} fazla</span>` : ""}${eksik ? `<span class="tag warn">${eksik} eksik</span>` : ""}
+    <label class="chk"><input type="checkbox" data-fkd="1" ${farkYalniz ? "checked" : ""}> Yalnız farklı olanlar</label></div>
+    ${goster.length ? `<div class="sfl">${goster.slice(0, 300).map(r => `<div class="sfr"><div class="sfn"><b>${esc(r.p.ad || r.kod)}</b><div class="meta">${esc(r.kod)}${r.p.barkod ? " · " + esc(r.p.barkod) : ""} · ${SUBE_ADI[r.sube]}</div></div>
+      <div class="sfs"><div><span>Sayılan</span><b>${fmt(r.n)}</b>${r.siz !== r.n ? `<i>siz ${fmt(r.siz)}</i>` : ""}</div><div><span>Sistem</span><b>${fmt(r.sis)}</b></div><div class="${r.f > 0 ? "up" : r.f < 0 ? "dn" : "eq"}"><span>Fark</span><b>${r.f > 0 ? "+" : ""}${fmt(r.f)}</b></div></div></div>`).join("")}</div>${goster.length > 300 ? `<p class="meta">İlk 300 ürün gösteriliyor.</p>` : ""}`
+      : `<p class="meta">${farkYalniz ? "Farklı ürün yok; sayılanlar sistemle tutuyor." : "Ürün yok."}</p>`}</div>`;
+}
 function renderAllSess() {
   document.querySelectorAll("[data-lf]").forEach(b => b.classList.toggle("act", b.dataset.lf === lFiltre));
   const q = ($("lAra").value || "").trim().toLocaleLowerCase("tr-TR");
@@ -398,8 +436,11 @@ function renderAllSess() {
   $("lOzet").textContent = `${rows.length} sayım · ${rows.filter(x => !isClosed(x.ad)).length} açık`;
   $("allSess").innerHTML = rows.length ? rows.map(x => `<div class="line" data-sess="${esc(x.ad)}"><div class="nm"><b>${isClosed(x.ad) ? "🔒" : "🟢"} ${esc(x.ad)}</b>
     <div>${x.k.length ? x.k.map(n => `<span class="kisi">${esc(n)}</span>`).join("") : `<span class="meta">kayıt yok</span>`}</div>
-    <div class="meta">${x.st.urun} ürün · ${fmt(x.st.adet)} adet${isClosed(x.ad) ? ` · kapandı ${fmtDate(x.l.kapanis)} (${esc(x.l.kapatan || "")})` : " · açık"}</div>${yonetici ? `<div>${erpStatusHtml(x.ad, "kapaliyol")}${erpStatusHtml(x.ad, "depo")}</div>` : ""}</div>${yonetici ? `<button class="btn bad" style="padding:6px 10px;flex:none" data-delsess="${esc(x.ad)}" title="Sayımı sil">🗑</button>` : ""}<div class="meta">Aç ›</div></div>`).join("")
+    <div class="meta">${x.st.urun} ürün · ${fmt(x.st.adet)} adet${isClosed(x.ad) ? ` · kapandı ${fmtDate(x.l.kapanis)} (${esc(x.l.kapatan || "")})` : " · açık"}</div>${yonetici ? `<div>${erpStatusHtml(x.ad, "kapaliyol")}${erpStatusHtml(x.ad, "depo")}</div>` : ""}</div>${yonetici ? `<button class="ibtn sil" data-delsess="${esc(x.ad)}" title="Sayımı sil" aria-label="Sayımı sil"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>` : ""}<div class="meta">Aç ›</div></div>
+    ${x.st.urun && (yonetici || (me && x.k.includes(me))) ? `<div class="fkac"><button class="btn sm" data-fk="${esc(x.ad)}">${farkAcik.has(x.ad) ? "Farkları gizle" : "Sayılan ve sistem farkları"}</button></div>${farkAcik.has(x.ad) ? sayimFarkHtml(x.ad) : ""}` : ""}`).join("")
     : `<p class="muted">${lFiltre === "ben" ? "Sizin kaydınızın olduğu sayım yok." : "Henüz sayım yok."}</p>`;
+  $("allSess").querySelectorAll("[data-fk]").forEach(b => b.onclick = e => { e.stopPropagation(); const a = b.dataset.fk; farkAcik.has(a) ? farkAcik.delete(a) : farkAcik.add(a); renderAllSess(); });
+  $("allSess").querySelectorAll("[data-fkd]").forEach(b => b.onclick = e => { e.stopPropagation(); farkYalniz = !farkYalniz; renderAllSess(); });
   $("allSess").querySelectorAll("[data-delsess]").forEach(b => b.onclick = e => { e.stopPropagation(); deleteSess(b.dataset.delsess); });
   $("allSess").querySelectorAll("[data-sess]").forEach(d => d.onclick = () => { sess = d.dataset.sess; localStorage.setItem("sess", sess); $("sessIn").value = sess; editLine = null; curProduct = null; renderProduct(); renderSessions(); renderLines(); showTab("say"); toast(isClosed(sess) ? `"${sess}" kapalı; listeyi görüntülüyorsunuz` : `Sayım: ${sess}`); });
 }
@@ -780,7 +821,7 @@ function entriesHtml(rows) {
   if (!rows.length) return `<p class="muted" style="margin-top:12px">Henüz sayılmadı.</p>`;
   return `<h2 style="margin-top:16px">Sayım kayıtları</h2><table><tr><th>Zaman</th><th>Lokasyon / Sayım</th><th>Sayan</th><th class="n">Adet</th><th></th></tr>
     ${rows.slice(0, 50).map(r => `<tr><td>${new Date(r.created_at).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td><td>${esc(r.lokasyon)}<div class="meta">${esc(r.sayim_adi || "")}</div></td><td>${esc(r.sayan)}</td><td class="n">${fmt(r.miktar)}</td>
-    <td class="n"><button class="btn bad" style="padding:4px 8px" data-del="${r.id}">Sil</button></td></tr>`).join("")}</table>`;
+    <td class="n"><button class="ibtn sil" data-del="${r.id}" title="Kaydı sil" aria-label="Kaydı sil"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></td></tr>`).join("")}</table>`;
 }
 function wireQty() {
   const step = (id, d) => { const el = $(id); el.value = fmt(Math.max(0, (Number(el.value) || 0) + d)); };
@@ -995,7 +1036,7 @@ function renderRecent() {
   const mine = [...counts.values()].filter(r => r.sayan === me).sort((a, b) => b.id - a.id).slice(0, 30);
   $("myRecent").innerHTML = mine.length ? `<table>${mine.map(r => { const p = r.kart_kodu ? byCode.get(r.kart_kodu) : null;
     return `<tr><td>${esc(p ? p.ad : "Listede yok: " + r.barkod)}<div class="meta">${esc(r.sayim_adi || "")} · ${esc(r.lokasyon)} · ${new Date(r.created_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</div></td><td class="n">${fmt(r.miktar)}</td>
-    <td class="n"><button class="btn bad" style="padding:4px 8px" data-del="${r.id}">Sil</button></td></tr>`; }).join("")}</table>` : `<p class="muted">Henüz kayıt yok.</p>`;
+    <td class="n"><button class="ibtn sil" data-del="${r.id}" title="Kaydı sil" aria-label="Kaydı sil"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></td></tr>`; }).join("")}</table>` : `<p class="muted">Henüz kayıt yok.</p>`;
   $("myRecent").querySelectorAll("[data-del]").forEach(b => b.onclick = () => delCount(Number(b.dataset.del)));
 }
 function setName(n) { me = n.trim(); localStorage.setItem("name", me); $("whoLbl").textContent = me; $("nameIn").value = me; }
@@ -1032,19 +1073,30 @@ $("reloadBtn").onclick =() => loadAll().catch(e => toast("Hata: " + e.message, 4
 // ===== Yönetici (Satış uygulamasında yönetici girişi olan cihaz) =====
 let yonetici = false;
 function yoneticiYap(v) { yonetici = v; $("navFark").classList.toggle("hidden", !v); if (!v && currentTab === "fark") showTab("liste"); else if (currentTab === "liste") renderAllSess(); }
+// Sayan adı: cihazda Satış'a giriş varsa hesaptaki ad kullanılır (her seferinde sorulmaz, yazım farkı olmaz)
+let hesapAd = localStorage.getItem("sayim-hesap-ad") || "";
+function hesapAdi(ad) {
+  ad = (ad || "").trim();
+  hesapAd = ad; if (ad) localStorage.setItem("sayim-hesap-ad", ad); else localStorage.removeItem("sayim-hesap-ad");
+  if (ad) { if (me !== ad) setName(ad); $("nameModal").classList.add("hidden"); }
+  $("nameIn").disabled = !!ad; $("nameSave").classList.toggle("hidden", !!ad);
+  const n = $("nameNot"); if (n) n.textContent = ad ? "Ad, Satış uygulamasındaki hesabınızdan alınıyor." : "";
+  if (currentTab === "liste") renderAllSess();
+}
 function yoneticiKontrol() {
   let o = null; try { o = JSON.parse(localStorage.getItem("evdek-satis-oturum") || "null"); } catch (e) {}
   const u = o && (o.user || (o.currentSession && o.currentSession.user)), t = o && (o.access_token || (o.currentSession && o.currentSession.access_token));
   if (!u || !t) return yoneticiYap(false);
   if (localStorage.getItem("evdek.menu.y") === u.id) yoneticiYap(true);
-  fetch(SUPABASE_URL + "/rest/v1/personel?select=rol,aktif&id=eq." + encodeURIComponent(u.id), { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + t } })
-    .then(r => r.ok ? r.json() : null).then(j => { if (j) yoneticiYap(!!(j[0] && j[0].rol === "yonetici" && j[0].aktif !== false)); }).catch(() => {});
+  fetch(SUPABASE_URL + "/rest/v1/personel?select=ad,rol,aktif&id=eq." + encodeURIComponent(u.id), { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + t } })
+    .then(r => r.ok ? r.json() : null).then(j => { if (j) { yoneticiYap(!!(j[0] && j[0].rol === "yonetici" && j[0].aktif !== false)); hesapAdi(j[0] && j[0].aktif !== false ? j[0].ad : null); } }).catch(() => {});
 }
 
 // ===== Başlangıç =====
 (async () => {
   setName(me); renderLocs(); renderSound(); yoneticiKontrol();
-  if (!me) $("nameModal").classList.remove("hidden");
+  if (hesapAd) hesapAdi(hesapAd);
+  if (!me && !hesapAd) setTimeout(() => { if (!me) $("nameModal").classList.remove("hidden"); }, 1500);
   try { await loadAll(); subscribe(); }
   catch (e) { $("loading").innerHTML = `<b>Bağlantı hatası:</b> ${esc(e.message || e)}<br><span class="muted">İnternet bağlantısını kontrol edip sayfayı yenileyin.</span>`; }
 })();
