@@ -542,20 +542,21 @@ async function startCam() {
       $("torchBtn").classList.toggle("avail", !!caps.torch); $("torchBtn").classList.remove("on"); } catch (e) {}
     unlockAudio();
     detector = await detP;
+    kamGozet();
     scanLoop();
   } catch (e) { toast("Kamera açılamadı: " + (e.message || e), 4000); stopCam(); }
 }
 async function scanLoop() {
   if (!camOn) return;
   const v = $("camVideo");
-  if (v.readyState >= 2 && v.videoWidth && detector) {
+  if (camGorunur && v.readyState >= 2 && v.videoWidth && detector) {
     // ekranda görünen bölgeyi (object-fit: cover) tam çözünürlükte kırp
     const vw = v.videoWidth, vh = v.videoHeight, ew = v.clientWidth || vw, eh = v.clientHeight || vh;
     const sc = Math.max(ew / vw, eh / vh), sw = Math.min(vw, ew / sc), sh = Math.min(vh, eh / sc);
     const k = Math.min(1, 1280 / sw);
     cropC.width = Math.round(sw * k); cropC.height = Math.round(sh * k);
     cropC.getContext("2d", { willReadFrequently: true }).drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cropC.width, cropC.height);
-    try { const r = await detector.detect(cropC); if (r && r.length && camOn) onScan(r[0].rawValue); } catch (e) {}
+    try { const r = await detector.detect(cropC); const d = dogrula(r && r.length ? r[0].rawValue : null); if (d && camOn && camGorunur) onScan(d); } catch (e) {}
   }
   if (camOn) setTimeout(scanLoop, 100);
 }
@@ -564,7 +565,17 @@ $("torchBtn").onclick = async e => {
   const tr = camStream.getVideoTracks()[0], on = !$("torchBtn").classList.contains("on");
   try { await tr.applyConstraints({ advanced: [{ torch: on }] }); $("torchBtn").classList.toggle("on", on); } catch (err) { toast("Fener açılamadı"); }
 };
+// kamera güvenliği: aynı kod art arda 2 karede görülmeden okunmaz; görüntü ekrandan çıkınca okuma durur (geri gelince sürer), uygulama arka plana geçince kamera kapanır
+let dg = {}, camGorunur = true, camIo = null;
+function dogrula(v) { if (!v) { dg = {}; return null; } v = String(v).trim(); const n = Date.now(); if (dg.v === v && n - dg.t < 800) { dg = {}; return v; } dg = { v, t: n }; return null; }
+function gizlenince() { if (document.hidden && camOn) stopCam(); }
+function kamGozet() {
+  camGorunur = true;
+  if ("IntersectionObserver" in window) { if (camIo) camIo.disconnect(); camIo = new IntersectionObserver(es => { for (const e of es) { camGorunur = e.intersectionRatio >= 0.35; if (!camGorunur) dg = {}; $("reader").classList.toggle("durdu", !camGorunur); } }, { threshold: [0, 0.35, 1] }); camIo.observe($("reader")); }
+  document.addEventListener("visibilitychange", gizlenince);
+}
 async function stopCam() {
+  if (camIo) { camIo.disconnect(); camIo = null; } document.removeEventListener("visibilitychange", gizlenince); camGorunur = true; dg = {};
   camOn = false; $("torchBtn").classList.remove("on");
   if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
   const v = $("camVideo"); if (v) v.srcObject = null;

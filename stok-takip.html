@@ -2826,7 +2826,7 @@ async function mKamAc(){
     try{const tr=mAkis.getVideoTracks()[0],c=tr.getCapabilities?tr.getCapabilities():{};
       if(c.focusMode&&c.focusMode.includes('continuous')) await tr.applyConstraints({advanced:[{focusMode:'continuous'}]});
       if(c.torch){const b=$('#mTorch');b.style.display='';b.onclick=async()=>{const on=!b.classList.contains('on');try{await tr.applyConstraints({advanced:[{torch:on}]});b.classList.toggle('on',on);}catch(e){}};}}catch(e){}
-    mOk=await dp;mTara();
+    mOk=await dp;mGozet();mTara();
   }catch(e){toast('Kamera açılamadı: '+(e.message||e),'err');mKamKapat();}
 }
 async function mTara(){
@@ -2836,11 +2836,18 @@ async function mTara(){
     const sc=Math.max(ew/vw,eh/vh),sw=Math.min(vw,ew/sc),sh=Math.min(vh,eh/sc),k=Math.min(1,1280/sw);
     mKirp.width=Math.round(sw*k);mKirp.height=Math.round(sh*k);
     mKirp.getContext('2d',{willReadFrequently:true}).drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,mKirp.width,mKirp.height);
-    try{const r=await mOk.detect(mKirp);if(r&&r.length&&mKam){const b=String(r[0].rawValue).trim(),n=Date.now();if(!(b===mSon.k&&n-mSon.t<3000)){mSon={k:b,t:n};await barkodBul(b,'kamera');}}}catch(e){}
+    try{const r=await mOk.detect(mKirp);const b=mDogrula(r&&r.length?r[0].rawValue:null),n=Date.now();if(b&&mKam&&!(b===mSon.k&&n-mSon.t<3000)){mSon={k:b,t:n};mKamKapat();await barkodBul(b,'kamera');}}catch(e){}
   }
   if(mKam) setTimeout(mTara,120);
 }
-function mKamKapat(){mKam=false;if(mAkis){mAkis.getTracks().forEach(t=>t.stop());mAkis=null;}const w=$('#mreaderW');if(w) w.innerHTML='';const b=$('#mcam');if(b) b.classList.remove('on');}
+/* kamera güvenliği: aynı kod art arda 2 karede görülmeden okunmaz; okuyunca, görüntü ekrandan çıkınca ya da uygulama arka plana geçince kapanır */
+let mDg={},mIo=null;
+function mDogrula(v){if(!v){mDg={};return null;}v=String(v).trim();const n=Date.now();if(mDg.v===v&&n-mDg.t<800){mDg={};return v;}mDg={v,t:n};return null;}
+function mGizlenince(){if(document.hidden&&mKam) mKamKapat();}
+function mGozet(){const el=$('#mreader');if(!el) return;try{el.scrollIntoView({block:'nearest'});}catch(e){}
+  if('IntersectionObserver' in window){if(mIo) mIo.disconnect();mIo=new IntersectionObserver(es=>{for(const e of es) if(e.intersectionRatio<0.35) mKamKapat();},{threshold:[0,0.35,1]});mIo.observe(el);}
+  document.addEventListener('visibilitychange',mGizlenince);}
+function mKamKapat(){if(mIo){mIo.disconnect();mIo=null;}document.removeEventListener('visibilitychange',mGizlenince);mDg={};mKam=false;if(mAkis){mAkis.getTracks().forEach(t=>t.stop());mAkis=null;}const w=$('#mreaderW');if(w) w.innerHTML='';const b=$('#mcam');if(b) b.classList.remove('on');}
 
 /* --- Kampanya (telefon): ürün tablosu yerine kartlar; düzenleme alanları kalem düğmesinin arkasında --- */
 let MK_EDIT=false,MKQ='';
