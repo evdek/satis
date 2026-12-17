@@ -1,4 +1,4 @@
-/* Evdek ortak uygulama menüsü: sayim.html, stok-takip.html, prim.html sayfalarında sol altta "Uygulamalar" düğmesi */
+/* Evdek ortak uygulama menüsü: sayfanın üst başlığında (header) en solda "Uygulamalar" düğmesi; header yoksa sol altta */
 (function(){
   if (window.__evdekMenu) return; window.__evdekMenu = true;
   function sv(d){return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+"</svg>";}
@@ -18,7 +18,10 @@
     "#evdekNav .m a{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:8px;color:#2b2b2a;text-decoration:none}#evdekNav .m a svg{flex:none;color:#7b7b77}#evdekNav .m a span{display:block}" +
     "#evdekNav .m a small{display:block;color:#7b7b77;font-size:12px}" +
     "#evdekNav .m a:hover,#evdekNav .m a.cur{background:#f4f4f4}#evdekNav .m a.cur{font-weight:700}" +
-    "#evdekNav .h{display:none}@media print{#evdekNav{display:none}}";
+    "#evdekNav .h{display:none}@media print{#evdekNav{display:none}}" +
+    "#evdekNav.hd{position:relative;left:auto;bottom:auto;z-index:60;flex:none;order:-1}" +
+    "#evdekNav.hd>button{width:34px;height:34px;box-shadow:none}" +
+    "#evdekNav.hd .m{top:42px;bottom:auto}";
   function kur(){
     document.head.appendChild(css);
     var w = document.createElement("div"); w.id = "evdekNav";
@@ -35,9 +38,14 @@
     });
     b.onclick = function(ev){ ev.stopPropagation(); m.classList.toggle("h"); b.setAttribute("aria-expanded", m.classList.contains("h") ? "false" : "true"); };
     document.addEventListener("click", function(ev){ if (!w.contains(ev.target)) { m.classList.add("h"); b.setAttribute("aria-expanded", "false"); } });
-    w.appendChild(m); w.appendChild(b); document.body.appendChild(w);
+    w.appendChild(m); w.appendChild(b);
+    var hd = document.querySelector("body > header");
+    if (hd) { w.className = "hd"; hd.insertBefore(w, hd.firstChild); }
+    else document.body.appendChild(w);
+    window.evdekMenuYenile = function(){ [].forEach.call(m.querySelectorAll("a[data-k]"), function(e){ e.style.display = "none"; }); yetki(m); };
     // sayfanın altta sabit bir menüsü varsa (ör. Stok Takip telefonda) düğmeyi onun üstüne al
     function yerlestir(){
+      if (hd) return;
       var alt = 0;
       var g = document.getElementById("groups");
       if (g) { var cs = getComputedStyle(g); if (cs.position === "fixed" && cs.display !== "none") alt = g.getBoundingClientRect().height; }

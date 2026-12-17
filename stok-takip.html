@@ -188,6 +188,21 @@ code{background:#f0f2f5;padding:0 4px;border-radius:3px}
  .mbar{position:fixed;left:62px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:35;background:#14213d;color:#fff;border-radius:12px;padding:8px;display:flex;gap:6px;align-items:center;box-shadow:0 6px 20px #0004}
  .mbar select{flex:1;min-width:0}.mbar .n{font-size:12.5px;font-weight:600;padding:0 4px;white-space:nowrap}
  .mbar .ib{background:transparent;color:#fff;border-color:#ffffff40}
+ /* Tablolar → satır kartları */
+ .tw.mtw{max-height:none;overflow:visible;border:0;border-radius:0}
+ table.mtab,table.mtab tbody{display:block;width:100%}
+ table.mtab tr.mth{display:none}
+ table.mtab tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 10px;padding:9px 10px;margin-bottom:6px;background:#fff;border:1px solid var(--line);border-radius:10px}
+ table.mtab td{display:block;border:0;padding:0;text-align:left!important;font-size:12.5px;min-width:0!important;white-space:normal}
+ table.mtab td[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;color:var(--mut);font-weight:400}
+ table.mtab td.mt{grid-column:1/-1;font-weight:600;font-size:13.5px}table.mtab td.mt2{font-weight:500;margin-top:-4px}
+ table.mtab td.mbos{display:none}
+ .card table.mtab tr{border-color:#eef0f3;background:#fafbfc}
+ /* Ayarlar: etiket + kutu yan yana */
+ #s-ayar .row:has(>input[data-k]),#s-ayar .row:has(>select[data-k]){display:grid;grid-template-columns:1fr 86px;gap:2px 10px;align-items:center;margin-bottom:10px!important}
+ #s-ayar .row:has(>input[data-k])>label,#s-ayar .row:has(>select[data-k])>label{width:auto!important;font-size:13px;font-weight:500}
+ #s-ayar .row>input[data-k]{width:86px}#s-ayar .row>select[data-k]{grid-column:1/-1;width:100%}
+ #s-ayar .row:has(>input[data-k])>span,#s-ayar .row:has(>select[data-k])>span{grid-column:1/-1;font-size:11px;line-height:1.3}
  /* Kampanya (telefon) */
  #s-kamp .tw.mtable{display:none}
  #kSelBar{position:static!important}#mkw .msrch{margin:0 0 8px!important}
@@ -2613,8 +2628,24 @@ const mI=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 
 /* --- Akordiyon: telefonda başlığı olan kartlar açılır/kapanır; durum hatırlanır --- */
 const ACC=(()=>{try{return JSON.parse(lsGet('evdek-stok-acc','{}'))||{};}catch(e){return {};}})();
+/* Geniş tablolar telefonda satır kartlarına dönüşür (her hücre başlığıyla) */
+function mTablo(sec){
+  sec.querySelectorAll('table').forEach(t=>{
+    if(t.classList.contains('mtab')||t.closest('.mtable,#mbox')) return;
+    const kap=t.parentElement;if(!kap||t.scrollWidth<=kap.clientWidth+4) return;
+    const rows=[...t.rows];const hr=rows.find(r=>r.querySelector('th'));if(!hr) return;
+    const L=[];[...hr.cells].forEach(c=>{const n=c.colSpan||1;const tx=[...c.childNodes].filter(x=>x.nodeType===3||!/INPUT|SELECT/.test(x.tagName)).map(x=>x.textContent).join(' ').replace(/[▲▼]/g,'').replace(/\s+/g,' ').trim();for(let i=0;i<n;i++) L.push(tx);});
+    t.classList.add('mtab');hr.classList.add('mth');const tw=t.closest('.tw');if(tw) tw.classList.add('mtw');
+    rows.forEach(r=>{if(r===hr||r.querySelector('th')) {if(r!==hr) r.classList.add('mth');return;}
+      let ci=0,bas=0;[...r.cells].forEach(c=>{const l=L[ci]||'';ci+=c.colSpan||1;
+        if(c.colSpan>1||!c.textContent.trim()&&!c.querySelector('input,button,select,img')){c.classList.add(c.colSpan>1?'mt':'mbos');return;}
+        if(!c.classList.contains('n')&&!c.querySelector('input[type=checkbox]')&&(bas<1||(bas<2&&/^(ad|ürün|ürün adı|stok adı|marka|kategori)$/i.test(l)))){c.classList.add('mt');if(bas) c.classList.add('mt2');bas++;return;}
+        if(l) c.setAttribute('data-l',l);});});
+  });
+}
 function mAcc(sec){
   if(!sec||!DAR()) return;
+  mTablo(sec);
   const nw=$('#navwrap');if(nw) document.documentElement.style.setProperty('--navh',nw.offsetHeight+'px');
   [...sec.children].filter(c=>c.classList&&c.classList.contains('card')&&c.id!=='kSelBar'&&c.id!=='campBar').forEach((card,i)=>{
     const h=card.firstElementChild;if(!h||card.classList.contains('macc')) return;
