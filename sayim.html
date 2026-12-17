@@ -58,6 +58,10 @@
   .erpbtn.on { background:#e7f5ec; color:#1e7a3c; border-color:#bfe3cb; }
   .tag.warn { background:#fdecea; color:#b3261e; }
   .fedit td { background:var(--bg); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chips button { border:1px solid var(--line); background:#fff; border-radius:20px; padding:7px 14px; font-size:14px; color:var(--mut); }
+  .chips button.act { background:var(--pri); color:#fff; border-color:var(--pri); }
+  .kisi { display:inline-block; font-size:12px; padding:1px 8px; border-radius:20px; background:#eef2f7; color:#33475b; margin:2px 4px 0 0; }
   .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:20px; background:var(--bg); color:var(--mut); margin-right:4px; }
   .alertbox { border-radius:10px; padding:12px 14px; margin-bottom:10px; color:#fff; font-size:15px; }
   .alertbox.red { background:#c62828; }
@@ -123,7 +127,8 @@
 </header>
 <nav>
   <button data-tab="say" class="act">Sayım</button>
-  <button data-tab="fark">Farklar</button>
+  <button data-tab="liste">Sayımlar</button>
+  <button data-tab="fark" class="hidden" id="navFark">Sayım sonuçları</button>
   <button data-tab="ayar">Ayarlar</button>
 </nav>
 <main>
@@ -140,7 +145,6 @@
       <div id="sessStatus"></div>
       <div class="locs" id="locBtns"></div>
       <div style="margin-top:10px"><a href="#" id="allSessToggle">📋 Tüm sayımlar</a></div>
-      <div id="allSess" class="hidden"></div>
       </div>
     </div>
     <div class="card" id="camCard">
@@ -162,7 +166,17 @@
     </div>
   </section>
 
-  <!-- FARKLAR -->
+  <!-- SAYIMLAR -->
+  <section id="tab-liste" class="hidden">
+    <div class="card">
+      <div class="chips" id="lFiltre"><button data-lf="hepsi">Tüm sayımlar</button><button data-lf="ben">Benim sayımlarım</button></div>
+      <input type="search" id="lAra" placeholder="Sayım adı ya da kişi ara" autocomplete="off" style="margin-top:8px">
+      <div class="muted" id="lOzet" style="margin-top:6px"></div>
+    </div>
+    <div class="card"><div id="allSess"></div></div>
+  </section>
+
+  <!-- SAYIM SONUÇLARI (yalnız yönetici) -->
   <section id="tab-fark" class="hidden">
     <div class="card">
       <div class="row">
@@ -172,6 +186,7 @@
         </select>
       </div>
       <select id="fSess" style="margin-top:8px"><option value="">Tüm sayım adları</option></select>
+      <select id="fKisi" style="margin-top:8px"><option value="">Sayımı yapan: herkes</option></select>
       <label class="chk"><input type="checkbox" id="fUncounted"> Sistemde olup hiç sayılmayanları da göster</label>
       <div class="muted" id="fSummary"></div>
       <div class="meta" style="margin-top:8px">Excel dosyası seçili sayım adı ve şube adıyla iner (ör. "porland1 - Evdek Kapalıyol"). 1. Kat, Giriş Kat, -1. Kat ve Mağaza Depo → Evdek Kapalıyol, Ana Depo → Evdek Depo.</div>
@@ -310,8 +325,13 @@ function renderSessions() {
   const f = $("fSess"), cur = f.value;
   f.innerHTML = `<option value="">Tüm sayım adları</option>` + list.map(s => `<option value="${esc(s)}">${esc(s)}${isClosed(s) ? " (kapalı)" : ""}</option>`).join("");
   f.value = list.includes(cur) ? cur : "";
-  renderSessStatus(); if (!$("allSess").classList.contains("hidden")) renderAllSess();
+  const k = $("fKisi"), kc = k.value, ks = kisiler();
+  k.innerHTML = `<option value="">Sayımı yapan: herkes</option>` + ks.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+  k.value = ks.includes(kc) ? kc : "";
+  renderSessStatus(); if (currentTab === "liste") renderAllSess();
 }
+// sayımı yapan kişiler
+function kisiler(ad) { const s = new Set(); for (const r of counts.values()) if (r.sayan && (ad === undefined || (r.sayim_adi || "") === ad)) s.add(r.sayan); return [...s].sort((a, b) => a.localeCompare(b, "tr")); }
 function sessStats(ad) { const keys = new Set(); let n = 0; for (const r of counts.values()) if ((r.sayim_adi || "") === ad) { keys.add(rowKey(r) + "|" + r.lokasyon); n += Number(r.miktar); } return { urun: keys.size, adet: n }; }
 // ===== "Erp12'ye eklendi" işareti (sayım + şube) =====
 const ERP_COL = { kapaliyol: "erp_kapaliyol", depo: "erp_depo" };
@@ -324,7 +344,7 @@ async function setErpMark(ad, sube, on) {
   const col = ERP_COL[sube], row = { ad, [col]: on ? new Date().toISOString() : null, [col + "_kisi"]: on ? me : null };
   const { data, error } = await sb.from("sayim_listeleri").upsert(row).select().single();
   if (error) { toast("Kaydedilemedi: " + error.message, 4000); return; }
-  lists.set(ad, data); renderAllSess(); if (currentTab === "fark") renderFark();
+  lists.set(ad, data); if (currentTab === "liste") renderAllSess(); if (currentTab === "fark") renderFark();
   toast(on ? "Erp12'ye eklendi olarak işaretlendi" : "İşaret kaldırıldı");
 }
 function erpStatusHtml(ad, sube) {
@@ -366,15 +386,25 @@ async function setSessState(ad, durum) {
   } else { sess = ad; localStorage.setItem("sess", ad); $("sessIn").value = ad; toast(`"${ad}" tekrar açıldı`); }
   editLine = null; renderSessions(); renderLines();
 }
+let lFiltre = localStorage.getItem("sayim-lf") || "hepsi";
 function renderAllSess() {
-  const list = sessions().filter(s => s !== "" );
-  const rows = list.map(ad => ({ ad, st: sessStats(ad), l: lists.get(ad) })).filter(x => x.st.urun || x.l).sort((a, b) => (isClosed(a.ad) - isClosed(b.ad)) || a.ad.localeCompare(b.ad, "tr"));
+  document.querySelectorAll("[data-lf]").forEach(b => b.classList.toggle("act", b.dataset.lf === lFiltre));
+  const q = ($("lAra").value || "").trim().toLocaleLowerCase("tr-TR");
+  const list = sessions().filter(s => s !== "");
+  let rows = list.map(ad => ({ ad, st: sessStats(ad), l: lists.get(ad), k: kisiler(ad) })).filter(x => x.st.urun || x.l);
+  if (lFiltre === "ben") rows = rows.filter(x => me && (x.k.includes(me) || (x.l && x.l.kapatan === me)));
+  if (q) rows = rows.filter(x => (x.ad + " " + x.k.join(" ")).toLocaleLowerCase("tr-TR").includes(q));
+  rows.sort((a, b) => (isClosed(a.ad) - isClosed(b.ad)) || a.ad.localeCompare(b.ad, "tr"));
+  $("lOzet").textContent = `${rows.length} sayım · ${rows.filter(x => !isClosed(x.ad)).length} açık`;
   $("allSess").innerHTML = rows.length ? rows.map(x => `<div class="line" data-sess="${esc(x.ad)}"><div class="nm"><b>${isClosed(x.ad) ? "🔒" : "🟢"} ${esc(x.ad)}</b>
-    <div class="meta">${x.st.urun} ürün · ${fmt(x.st.adet)} adet${isClosed(x.ad) ? ` · kapandı ${fmtDate(x.l.kapanis)} (${esc(x.l.kapatan || "")})` : " · açık"}</div><div>${erpStatusHtml(x.ad, "kapaliyol")}${erpStatusHtml(x.ad, "depo")}</div></div><button class="btn bad" style="padding:6px 10px;flex:none" data-delsess="${esc(x.ad)}" title="Sayımı sil">🗑</button><div class="meta">Aç ›</div></div>`).join("")
-    : `<p class="muted">Henüz sayım yok.</p>`;
+    <div>${x.k.length ? x.k.map(n => `<span class="kisi">${esc(n)}</span>`).join("") : `<span class="meta">kayıt yok</span>`}</div>
+    <div class="meta">${x.st.urun} ürün · ${fmt(x.st.adet)} adet${isClosed(x.ad) ? ` · kapandı ${fmtDate(x.l.kapanis)} (${esc(x.l.kapatan || "")})` : " · açık"}</div>${yonetici ? `<div>${erpStatusHtml(x.ad, "kapaliyol")}${erpStatusHtml(x.ad, "depo")}</div>` : ""}</div>${yonetici ? `<button class="btn bad" style="padding:6px 10px;flex:none" data-delsess="${esc(x.ad)}" title="Sayımı sil">🗑</button>` : ""}<div class="meta">Aç ›</div></div>`).join("")
+    : `<p class="muted">${lFiltre === "ben" ? "Sizin kaydınızın olduğu sayım yok." : "Henüz sayım yok."}</p>`;
   $("allSess").querySelectorAll("[data-delsess]").forEach(b => b.onclick = e => { e.stopPropagation(); deleteSess(b.dataset.delsess); });
-  $("allSess").querySelectorAll("[data-sess]").forEach(d => d.onclick = () => { sess = d.dataset.sess; localStorage.setItem("sess", sess); $("sessIn").value = sess; editLine = null; curProduct = null; renderProduct(); $("allSess").classList.add("hidden"); renderSessions(); renderLines(); toast(isClosed(sess) ? `"${sess}" kapalı; listeyi görüntülüyorsunuz` : `Sayım: ${sess}`); });
+  $("allSess").querySelectorAll("[data-sess]").forEach(d => d.onclick = () => { sess = d.dataset.sess; localStorage.setItem("sess", sess); $("sessIn").value = sess; editLine = null; curProduct = null; renderProduct(); renderSessions(); renderLines(); showTab("say"); toast(isClosed(sess) ? `"${sess}" kapalı; listeyi görüntülüyorsunuz` : `Sayım: ${sess}`); });
 }
+document.querySelectorAll("[data-lf]").forEach(b => b.onclick = () => { lFiltre = b.dataset.lf; localStorage.setItem("sayim-lf", lFiltre); renderAllSess(); });
+$("lAra").addEventListener("input", () => renderAllSess());
 async function deleteSess(ad) {
   const st = sessStats(ad);
   if (!confirm(`"${ad}" sayımı silinsin mi?\n\n${st.urun} ürün, ${fmt(st.adet)} adet kayıt listeden ve raporlardan çıkar. Bu işlem geri alınamaz.`)) return;
@@ -384,10 +414,10 @@ async function deleteSess(ad) {
   for (const [id, r] of [...counts]) if (r.sayim_adi === ad) counts.delete(id);
   lists.delete(ad);
   if (sess === ad) { sess = ""; localStorage.setItem("sess", ""); $("sessIn").value = ""; }
-  editLine = null; curProduct = null; renderProduct(); renderSessions(); renderLines(); renderAllSess(); renderSessStatus();
+  editLine = null; curProduct = null; renderProduct(); renderSessions(); renderLines(); if (currentTab === "liste") renderAllSess(); renderSessStatus();
   toast(`"${ad}" sayımı silindi`);
 }
-$("allSessToggle").onclick = e => { e.preventDefault(); const a = $("allSess"); a.classList.toggle("hidden"); if (!a.classList.contains("hidden")) renderAllSess(); };
+$("allSessToggle").onclick = e => { e.preventDefault(); showTab("liste"); };
 $("sessIn").value = sess;
 $("sessIn").addEventListener("change", e => { sess = e.target.value.trim(); e.target.value = sess; localStorage.setItem("sess", sess); editLine = null; renderSessions(); renderLines(); renderSessMini(); if (sess && isClosed(sess)) toast(`"${sess}" kapalı bir sayım`, 3000); else if (sess) toast("Sayım adı: " + sess); });
 function needSess() { if (sess && isClosed(sess)) { toast(`"${sess}" sayımı kapalı. Tekrar açın ya da yeni bir sayım adı yazın.`, 3500); beep("err"); return true; } if (sess) return false; toast("Önce yukarıya sayım adı yazın (ör. porland1)", 3000); beep("err"); $("sessIn").focus(); return true; }
@@ -441,10 +471,10 @@ function countedFor(kartKodu, sube) {
   return sum;
 }
 function systemFor(p, sube) { return Number(sube === "depo" ? p.sistem_depo : p.sistem_kapaliyol) || 0; }
-function totalsByProduct(sube, onlySess) {
+function totalsByProduct(sube, onlySess, kisi) {
   const m = new Map();
   for (const r of counts.values()) {
-    if (!r.kart_kodu || subeOf(r.lokasyon) !== sube || (onlySess && r.sayim_adi !== onlySess)) continue;
+    if (!r.kart_kodu || subeOf(r.lokasyon) !== sube || (onlySess && r.sayim_adi !== onlySess) || (kisi && r.sayan !== kisi)) continue;
     m.set(r.kart_kodu, (m.get(r.kart_kodu) || 0) + Number(r.miktar));
   }
   return m;
@@ -454,10 +484,12 @@ function totalsByProduct(sube, onlySess) {
 let currentTab = "say";
 function showTab(t) {
   currentTab = t;
+  if (t === "fark" && !yonetici) t = currentTab = "liste";
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("act", b.dataset.tab === t));
-  ["say", "fark", "ayar"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t || !$("loading").classList.contains("hidden")));
+  ["say", "liste", "fark", "ayar"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t || !$("loading").classList.contains("hidden")));
   if (t !== "say" && camOn) stopCam();
   if (t === "fark") renderFark();
+  if (t === "liste") renderAllSess();
   if (t === "ayar") renderRecent();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
@@ -472,6 +504,7 @@ function refreshOpenViews(force) {
   if (currentTab === "say" && curProduct) renderProduct();
   if (currentTab === "say" && !(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.lin)) renderLines();
   if (currentTab === "fark") renderFark();
+  if (currentTab === "liste") renderAllSess();
   if (currentTab === "ayar") renderRecent();
 }
 
@@ -561,6 +594,8 @@ function handleCode(code, autoAdd) {
   } else if (p) {
     beep("ok"); openProduct(p); if (camOn) scrollToCam();
     if (autoAdd) addCount(1, true);
+  } else if (!/^(\d{8}|\d{13})$/.test(code)) {
+    beep("err"); pendingUnknown = null; curProduct = { invalid: true, barkod: code }; renderProduct();
   } else {
     curProduct = { unknown: true, barkod: code };
     // bu sayımda daha önce "evet, ekle" denmiş listede olmayan barkod: soru sormadan 1 ekle
@@ -573,7 +608,7 @@ function handleCode(code, autoAdd) {
 // ===== Elle arama =====
 let searchTimer;
 $("manual").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(doSearch, 200); });
-$("manual").addEventListener("keydown", e => { if (e.key === "Enter") { const v = e.target.value.trim(); if (v && (byBarcode.has(v) || byCode.has(v) || /^\d{6,}$/.test(v))) { handleCode(v, true); e.target.value = ""; $("searchRes").innerHTML = ""; } else doSearch(true); } });
+$("manual").addEventListener("keydown", e => { if (e.key === "Enter") { const v = e.target.value.trim(); if (v && (byBarcode.has(v) || byCode.has(v) || /^\d{5,}$/.test(v))) { handleCode(v, true); e.target.value = ""; $("searchRes").innerHTML = ""; } else doSearch(true); } });
 function doSearch(enter) {
   const q = $("manual").value.trim().toLocaleLowerCase("tr-TR");
   if (q.length < 2) { $("searchRes").innerHTML = ""; return; }
@@ -584,7 +619,7 @@ function doSearch(enter) {
     if (words.every(w => hay.includes(w))) { res.push(p); if (res.length >= 30) break; }
   }
   let html = res.map(p => `<div class="list-item" data-k="${esc(p.kart_kodu)}"><b>${esc(p.ad)}</b><div class="meta">${esc(p.kart_kodu)} · ${esc(p.barkod || "barkodsuz")}${p.sayim_disi ? ` · <span style="color:var(--warn)">sayım dışı</span>` : ""}</div></div>`).join("");
-  if (!res.length) html = `<div class="muted" style="padding:8px 0">Bulunamadı.${/^\d{6,}$/.test(q) ? ` <a href="#" id="asUnknown">"${esc(q)}" barkodunu listede olmayan ürün olarak say</a>` : ""}</div>`;
+  if (!res.length) html = `<div class="muted" style="padding:8px 0">Bulunamadı.${/^(\d{8}|\d{13})$/.test(q) ? ` <a href="#" id="asUnknown">"${esc(q)}" barkodunu listede olmayan ürün olarak say</a>` : /^\d{5,}$/.test(q) ? ` <span style="color:var(--warn)">${q.length} haneli barkod listede yok; listede olmayan ürün yalnızca 8 ya da 13 haneli barkodla eklenebilir.</span>` : ""}</div>`;
   $("searchRes").innerHTML = html;
   $("searchRes").querySelectorAll("[data-k]").forEach(d => d.onclick = () => { lastAddedId = null; pendingUnknown = null; const pp = byCode.get(d.dataset.k); if (pp.sayim_disi) { curProduct = { excluded: true, p: pp }; renderProduct(); } else openProduct(pp); $("manual").value = ""; $("searchRes").innerHTML = ""; });
   const u = $("asUnknown"); if (u) u.onclick = e => { e.preventDefault(); $("manual").value = ""; $("searchRes").innerHTML = ""; handleCode(q, true); };
@@ -601,6 +636,12 @@ function renderProduct() {
     const p = curProduct.p;
     c.innerHTML = `<div class="alertbox orange"><b>⚠ SAYIM DIŞI ÜRÜN</b><br>${esc(p.marka || "")} markalı ürünler bu sayımda sayılmıyor. Kayıt eklenmedi.</div>
       <p class="pname">${esc(p.ad)}</p><div class="meta">${esc(p.kart_kodu)} · ${esc(p.barkod || "")}</div>`;
+    return;
+  }
+  if (curProduct.invalid) {
+    const n = curProduct.barkod.replace(/\D/g, "").length, harf = /\D/.test(curProduct.barkod);
+    c.innerHTML = `<div class="alertbox orange"><b>⚠ GEÇERSİZ BARKOD</b><br>Listede olmayan ürün yalnızca <b>8 ya da 13 haneli</b> barkodla eklenebilir. Bu barkod ${harf ? "rakam dışı karakter içeriyor" : `<b>${curProduct.barkod.length} haneli</b> (${curProduct.barkod.length < 8 ? "eksik" : curProduct.barkod.length < 13 ? "8 ile 13 arasında" : "fazla"})`}.</div>
+      <p class="pname">Barkod: ${esc(curProduct.barkod)}</p><div class="meta">Barkodu kontrol edip yeniden okutun ya da ürünü adıyla arayın. Kayıt eklenmedi.</div>`;
     return;
   }
   if (curProduct.unknown) {
@@ -778,10 +819,10 @@ async function delCount(id, silent) {
 }
 
 // ===== Farklar =====
-function farkRows(sube, withUncounted, onlySess) {
-  const tot = totalsByProduct(sube); const out = [];
+function farkRows(sube, withUncounted, onlySess, kisi) {
+  const tot = totalsByProduct(sube, null, kisi); const out = [];
   let inSess = null;
-  if (onlySess) { inSess = new Set(); for (const r of counts.values()) if (r.sayim_adi === onlySess && r.kart_kodu) inSess.add(r.kart_kodu); }
+  if (onlySess || kisi) { inSess = new Set(); for (const r of counts.values()) if ((!onlySess || r.sayim_adi === onlySess) && (!kisi || r.sayan === kisi) && r.kart_kodu) inSess.add(r.kart_kodu); }
   for (const p of products) {
     if (p.sayim_disi) continue;
     if (inSess && !inSess.has(p.kart_kodu)) continue;
@@ -792,9 +833,9 @@ function farkRows(sube, withUncounted, onlySess) {
   }
   return out;
 }
-function unknownRows(sube, onlySess) {
+function unknownRows(sube, onlySess, kisi) {
   const m = new Map();
-  for (const r of counts.values()) if (!r.kart_kodu && subeOf(r.lokasyon) === sube && (!onlySess || r.sayim_adi === onlySess)) {
+  for (const r of counts.values()) if (!r.kart_kodu && subeOf(r.lokasyon) === sube && (!onlySess || r.sayim_adi === onlySess) && (!kisi || r.sayan === kisi)) {
     const k = r.barkod; const o = m.get(k) || { barkod: k, miktar: 0, lok: new Set(), sayan: new Set() };
     o.miktar += Number(r.miktar); o.lok.add(r.lokasyon); o.sayan.add(r.sayan); m.set(k, o);
   }
@@ -802,9 +843,11 @@ function unknownRows(sube, onlySess) {
 }
 let farkEdit = null;
 function renderFark() {
-  const sube = $("fSube").value, fs = $("fSess").value, all = farkRows(sube, $("fUncounted").checked && !fs, fs);
+  const sube = $("fSube").value, fs = $("fSess").value, fk = $("fKisi").value, all = farkRows(sube, $("fUncounted").checked && !fs && !fk, fs, fk);
+  // ürün başına sayanlar
+  const sayanlar = new Map(); for (const r of counts.values()) if (r.kart_kodu && subeOf(r.lokasyon) === sube && (!fs || r.sayim_adi === fs) && (!fk || r.sayan === fk)) { const st = sayanlar.get(r.kart_kodu) || new Set(); if (r.sayan) st.add(r.sayan); sayanlar.set(r.kart_kodu, st); }
   const counted = all.filter(r => r.counted), diffs = all.filter(r => r.diff !== 0).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
-  $("fSummary").textContent = `${counted.length} ürün sayıldı · ${counted.filter(r => r.diff === 0).length} tutuyor · ${diffs.length} farklı`;
+  $("fSummary").textContent = (fk ? `Yalnızca ${fk} kayıtları (sayılan adet kişinin saydığı kadar) · ` : "") + `${counted.length} ürün sayıldı · ${counted.filter(r => r.diff === 0).length} tutuyor · ${diffs.length} farklı`;
   const es = fs || sess;
   const editor = r => {
     if (!es) return `<p class="meta">Düzeltmek için yukarıdan bir sayım adı seçin.</p>`;
@@ -814,8 +857,8 @@ function renderFark() {
       ${locs.map(id => `<div class="locedit"><span>${esc(id)}</span><input type="number" data-flin="${esc(id)}" value="${fmt(lineRows(key, id, es).reduce((t, x) => t + Number(x.miktar), 0))}" inputmode="decimal" step="any"></div>`).join("")}
       <div class="row" style="margin-top:8px"><button class="btn" id="fGo" style="padding:12px">Ürün ekranı</button><button class="btn pri" id="fSave" style="padding:12px">Kaydet</button></div>`;
   };
-  $("farkList").innerHTML = (fs ? `<div style="margin-bottom:8px">${erpStatusHtml(fs, sube)}</div>` : "") + (diffs.length ? `<p class="meta" style="margin:0 0 6px">Düzeltmek için ürüne dokunun.</p><table><tr><th>Ürün</th><th class="n">Sistem</th><th class="n">Sayılan</th><th class="n">Fark</th></tr>
-    ${diffs.slice(0, 500).map(r => `<tr data-k="${esc(r.p.kart_kodu)}"><td>${esc(r.p.ad)}<div class="meta">${esc(r.p.kart_kodu)}${r.counted ? "" : " · sayılmadı"}</div></td>
+  $("farkList").innerHTML = (fs ? `<div style="margin-bottom:8px">${kisiler(fs).length ? `<div class="meta">Sayımı yapan: ${kisiler(fs).map(n => `<span class="kisi">${esc(n)}</span>`).join("")}</div>` : ""}${erpStatusHtml(fs, sube)}</div>` : "") + (diffs.length ? `<p class="meta" style="margin:0 0 6px">Düzeltmek için ürüne dokunun.</p><table><tr><th>Ürün</th><th class="n">Sistem</th><th class="n">Sayılan</th><th class="n">Fark</th></tr>
+    ${diffs.slice(0, 500).map(r => `<tr data-k="${esc(r.p.kart_kodu)}"><td>${esc(r.p.ad)}<div class="meta">${esc(r.p.kart_kodu)}${r.counted ? "" : " · sayılmadı"}</div>${sayanlar.get(r.p.kart_kodu) ? [...sayanlar.get(r.p.kart_kodu)].map(n => `<span class="kisi">${esc(n)}</span>`).join("") : ""}</td>
     <td class="n">${fmt(r.sys)}</td><td class="n">${fmt(r.cnt)}</td><td class="n ${r.diff > 0 ? "pos" : "neg"}"><b>${r.diff > 0 ? "+" : ""}${fmt(r.diff)}</b></td></tr>${farkEdit === r.p.kart_kodu ? `<tr class="fedit"><td colspan="4">${editor(r)}</td></tr>` : ""}`).join("")}</table>
     ${diffs.length > 500 ? `<p class="muted">İlk 500 gösteriliyor; tamamı Excel raporunda.</p>` : ""}` : `<p class="muted">Fark yok.</p>`);
   $("farkList").querySelectorAll("[data-k]").forEach(tr => tr.onclick = () => { farkEdit = farkEdit === tr.dataset.k ? null : tr.dataset.k; renderFark(); });
@@ -832,9 +875,9 @@ function renderFark() {
     };
     $("farkList").querySelectorAll("[data-flin]").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") $("fSave").click(); }));
   }
-  const unk = unknownRows(sube, fs);
+  const unk = unknownRows(sube, fs, fk);
   $("unknownCard").innerHTML = `<h2>Listede olmayan barkodlar (${unk.length})</h2><button class="btn" id="exportUnk" style="width:100%;margin:4px 0 10px">Listede olmayanları Excel'e aktar (iki şube)</button>` + (unk.length ? `<table><tr><th>Barkod</th><th>Lokasyon</th><th class="n">Adet</th></tr>
-    ${unk.map(u => `<tr><td>${esc(u.barkod)}</td><td>${esc([...u.lok].join(", "))}</td><td class="n">${fmt(u.miktar)}</td></tr>`).join("")}</table>` : `<p class="muted">Yok.</p>`);
+    ${unk.map(u => `<tr><td>${esc(u.barkod)}<div>${[...u.sayan].filter(Boolean).map(n => `<span class="kisi">${esc(n)}</span>`).join("")}</div></td><td>${esc([...u.lok].join(", "))}</td><td class="n">${fmt(u.miktar)}</td></tr>`).join("")}</table>` : `<p class="muted">Yok.</p>`);
 }
 function unknownExportRows(onlySess) {
   const m = new Map();
@@ -854,7 +897,7 @@ document.addEventListener("click", e => {
     XLSX.writeFile(wb, String(`${fs || "Tüm sayımlar"} - Listede olmayanlar`).replace(/[\\/:*?"<>|]+/g, "-") + ".xlsx");
   }
 });
-$("fSube").onchange = renderFark; $("fUncounted").onchange = renderFark; $("fSess").onchange = renderFark;
+$("fSube").onchange = renderFark; $("fUncounted").onchange = renderFark; $("fSess").onchange = renderFark; $("fKisi").onchange = renderFark;
 
 function joinSet(st) { return [...st].filter(Boolean).join(", "); }
 function stamp() { const d = new Date(); return d.toISOString().slice(0, 10); }
@@ -927,7 +970,7 @@ async function autoMarkErp(sube, fs) {
   const { data, error } = await sb.from("sayim_listeleri").upsert(names.map(ad => ({ ad, [col]: now, [col + "_kisi"]: me }))).select();
   if (error) { toast("İşaretlenemedi: " + error.message, 4000); return; }
   for (const l of data || []) lists.set(l.ad, l);
-  renderAllSess(); if (currentTab === "fark") renderFark();
+  if (currentTab === "liste") renderAllSess(); if (currentTab === "fark") renderFark();
   toast(`${names.length === 1 ? `"${names[0]}"` : names.length + " sayım"} · ${SUBE_ADI[sube]}: Erp12'ye eklendi olarak işaretlendi`, 3500);
 }
 $("copyErp").onclick = async () => {
@@ -975,9 +1018,21 @@ $("prodFile").onchange = async e => {
 };
 $("reloadBtn").onclick =() => loadAll().catch(e => toast("Hata: " + e.message, 4000));
 
+// ===== Yönetici (Satış uygulamasında yönetici girişi olan cihaz) =====
+let yonetici = false;
+function yoneticiYap(v) { yonetici = v; $("navFark").classList.toggle("hidden", !v); if (!v && currentTab === "fark") showTab("liste"); else if (currentTab === "liste") renderAllSess(); }
+function yoneticiKontrol() {
+  let o = null; try { o = JSON.parse(localStorage.getItem("evdek-satis-oturum") || "null"); } catch (e) {}
+  const u = o && (o.user || (o.currentSession && o.currentSession.user)), t = o && (o.access_token || (o.currentSession && o.currentSession.access_token));
+  if (!u || !t) return yoneticiYap(false);
+  if (localStorage.getItem("evdek.menu.y") === u.id) yoneticiYap(true);
+  fetch(SUPABASE_URL + "/rest/v1/personel?select=rol,aktif&id=eq." + encodeURIComponent(u.id), { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + t } })
+    .then(r => r.ok ? r.json() : null).then(j => { if (j) yoneticiYap(!!(j[0] && j[0].rol === "yonetici" && j[0].aktif !== false)); }).catch(() => {});
+}
+
 // ===== Başlangıç =====
 (async () => {
-  setName(me); renderLocs(); renderSound();
+  setName(me); renderLocs(); renderSound(); yoneticiKontrol();
   if (!me) $("nameModal").classList.remove("hidden");
   try { await loadAll(); subscribe(); }
   catch (e) { $("loading").innerHTML = `<b>Bağlantı hatası:</b> ${esc(e.message || e)}<br><span class="muted">İnternet bağlantısını kontrol edip sayfayı yenileyin.</span>`; }
