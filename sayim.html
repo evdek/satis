@@ -76,6 +76,10 @@
   .sfs > div { min-width:50px; } .sfs span { display:block; font-size:11px; color:#777; } .sfs b { font-size:16px; } .sfs i { display:block; font-size:11px; color:#777; font-style:normal; }
   .sfs .up b { color:#a15c00; } .sfs .dn b { color:#b3261e; } .sfs .eq b { color:#1e7a46; }
   @media (max-width:480px) { .sfr { flex-wrap:wrap; } .sfs { width:100%; justify-content:space-between; } }
+  .bagnot { border-left:4px solid var(--ok) !important; }
+  .bagnot b { color:var(--ok); }
+  .bagnot table { margin-top:8px; }
+  .bagnot .bt { display:flex; gap:8px; margin-top:10px; }
   .kisi { display:inline-block; font-size:12px; padding:1px 8px; border-radius:20px; background:#eef2f7; color:#33475b; margin:2px 4px 0 0; }
   .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:20px; background:var(--bg); color:var(--mut); margin-right:4px; }
   .alertbox { border-radius:10px; padding:12px 14px; margin-bottom:10px; color:#fff; font-size:15px; }
@@ -148,6 +152,7 @@
 </nav>
 <main>
   <div id="loading" class="card">Ürünler yükleniyor…</div>
+  <div id="bagNot" class="card bagnot hidden"></div>
 
   <!-- SAYIM -->
   <section id="tab-say" class="hidden">
@@ -488,7 +493,7 @@ async function loadAll() {
   renderSessions(); renderLines();
   $("loading").classList.add("hidden");
   $("connInfo").textContent = `${products.length.toLocaleString("tr-TR")} ürün, ${counts.size.toLocaleString("tr-TR")} sayım kaydı yüklü.`;
-  showTab(currentTab);
+  showTab(currentTab); bagNotu();
 }
 function subscribe() {
   sb.channel("sayimlar-canli")
@@ -497,6 +502,7 @@ function subscribe() {
       if (payload.eventType === "DELETE") counts.delete(payload.old.id);
       else if (r) { if (r.silindi) counts.delete(r.id); else counts.set(r.id, r); }
       refreshOpenViews(); renderSessStatus();
+      if (r && r.baglandi) { clearTimeout(bagT); bagT = setTimeout(() => bagNotu(true), 800); }
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "sayim_listeleri" }, payload => {
       if (payload.eventType === "DELETE") { if (payload.old && payload.old.ad) lists.delete(payload.old.ad); }
@@ -539,6 +545,35 @@ const EDIT_AREAS = "#prodCard, #farkList, #lines";
 const editingIn = sel => { const a = document.activeElement; return !!(a && (a.tagName === "INPUT" || a.tagName === "SELECT") && a.closest(sel)); };
 let pendingRefresh = false;
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRefresh && !editingIn(EDIT_AREAS)) refreshOpenViews(); }, 400));
+// ===== Sonradan bağlanan barkodlar =====
+// Listede olmayan barkodla sayılan ürün ERP12'ye açılıp ürün listesine eklenince sunucu o sayımları ürüne bağlar (baglandi zamanı).
+let bagT, bagAcik = false;
+function bagSatirlari() {
+  const gordu = localStorage.getItem("sayim-bag-gordu") || "";
+  return [...counts.values()].filter(r => r.baglandi && r.kart_kodu && r.baglandi > gordu && (yonetici || r.sayan === me));
+}
+function bagNotu(yeni) {
+  const el = $("bagNot"); if (!el) return;
+  const rows = bagSatirlari();
+  if (!rows.length) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+  const m = new Map();
+  for (const r of rows) {
+    const o = m.get(r.kart_kodu) || { p: byCode.get(r.kart_kodu) || {}, barkod: r.barkod, miktar: 0, sayim: new Set(), sayan: new Set() };
+    o.miktar += Number(r.miktar); o.sayim.add(r.sayim_adi || ""); o.sayan.add(r.sayan || ""); m.set(r.kart_kodu, o);
+  }
+  const list = [...m.entries()].sort((a, b) => String(a[1].p.ad || "").localeCompare(String(b[1].p.ad || ""), "tr"));
+  el.innerHTML = `<div><b>Sayım güncellendi.</b> ERP12'ye eklenen ${list.length} ürün (${rows.length} kayıt) barkodlu sayıma eklendi.</div>
+    <div class="meta">Bu ürünler artık "Listede olmayan barkodlar" yerine sayım sonuçlarında ve farklarda görünüyor.</div>
+    ${bagAcik ? `<table><tr><th>Ürün</th><th>Barkod</th><th class="n">Adet</th></tr>${list.map(([k, o]) => `<tr><td>${esc(o.p.ad || k)}<div class="meta">${esc(k)} · ${esc(joinSet(o.sayim))}</div><div>${[...o.sayan].filter(Boolean).map(n => `<span class="kisi">${esc(n)}</span>`).join("")}</div></td><td>${esc(o.barkod || "")}</td><td class="n">${fmt(o.miktar)}</td></tr>`).join("")}</table>` : ""}
+    <div class="bt"><button class="btn" id="bagGoster">${bagAcik ? "Listeyi gizle" : "Ürünleri göster"}</button><button class="btn ok" id="bagTamam">Tamam</button></div>`;
+  el.classList.remove("hidden");
+  $("bagGoster").onclick = () => { bagAcik = !bagAcik; bagNotu(); };
+  $("bagTamam").onclick = () => {
+    const son = rows.reduce((t, r) => r.baglandi > t ? r.baglandi : t, "");
+    localStorage.setItem("sayim-bag-gordu", son); bagAcik = false; bagNotu();
+  };
+  if (yeni) toast(`Sayım güncellendi: ${list.length} ürün barkodlu sayıma eklendi`, 3500);
+}
 function refreshOpenViews(force) {
   if (!force && editingIn(EDIT_AREAS)) { pendingRefresh = true; return; }
   pendingRefresh = false;
@@ -1072,7 +1107,7 @@ $("reloadBtn").onclick =() => loadAll().catch(e => toast("Hata: " + e.message, 4
 
 // ===== Yönetici (Satış uygulamasında yönetici girişi olan cihaz) =====
 let yonetici = false;
-function yoneticiYap(v) { yonetici = v; $("navFark").classList.toggle("hidden", !v); if (!v && currentTab === "fark") showTab("liste"); else if (currentTab === "liste") renderAllSess(); }
+function yoneticiYap(v) { yonetici = v; $("navFark").classList.toggle("hidden", !v); if (!v && currentTab === "fark") showTab("liste"); else if (currentTab === "liste") renderAllSess(); bagNotu(); }
 // Sayan adı: cihazda Satış'a giriş varsa hesaptaki ad kullanılır (her seferinde sorulmaz, yazım farkı olmaz)
 let hesapAd = localStorage.getItem("sayim-hesap-ad") || "";
 function hesapAdi(ad) {
