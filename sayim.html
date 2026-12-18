@@ -76,6 +76,8 @@
   .sfs > div { min-width:50px; } .sfs span { display:block; font-size:11px; color:#777; } .sfs b { font-size:16px; } .sfs i { display:block; font-size:11px; color:#777; font-style:normal; }
   .sfs .up b { color:#a15c00; } .sfs .dn b { color:#b3261e; } .sfs .eq b { color:#1e7a46; }
   @media (max-width:480px) { .sfr { flex-wrap:wrap; } .sfs { width:100%; justify-content:space-between; } }
+  .sym { margin-top:10px; }
+  .btn.warnb { border-color:#e9c48a; color:#8a4b00; background:#fff8ec; }
   .bkform { background:#f7f7f5; border-radius:10px; padding:10px; }
   .bkform input { margin-top:6px; }
   .lnk { background:none; border:0; color:#1f5fa8; padding:4px 0; font-size:13px; cursor:pointer; text-decoration:underline; }
@@ -210,7 +212,7 @@
       </div>
       <select id="fSess" style="margin-top:8px"><option value="">Tüm sayım adları</option></select>
       <select id="fKisi" style="margin-top:8px"><option value="">Sayımı yapan: herkes</option></select>
-      <label class="chk"><input type="checkbox" id="fUncounted"> Sistemde olup hiç sayılmayanları da göster</label>
+      <label class="chk"><input type="checkbox" id="fUncounted"> Tüm sayımlarda: sistemde olup hiç sayılmayanları da göster</label>
       <div class="muted" id="fSummary"></div>
       <div class="meta" style="margin-top:8px">Excel dosyası seçili sayım adı ve şube adıyla iner (ör. "porland1 - Evdek Kapalıyol"). 1. Kat, Giriş Kat, -1. Kat ve Mağaza Depo → Evdek Kapalıyol, Ana Depo → Evdek Depo.</div>
       <div class="row" style="margin-top:10px">
@@ -413,6 +415,29 @@ async function setSessState(ad, durum) {
 let lFiltre = localStorage.getItem("sayim-lf") || "hepsi";
 // Sayımlar: sayan kişi kendi saydığı ürünlerde sayılan (bu sayımda herkesin toplamı) ile sistem adedi farkını görür
 const farkAcik = new Set(); let farkYalniz = true;
+// Sayılmayanlar: sayımda okutulan markaların, sistemde stoğu olup hiçbir sayımda okutulmamış ürünleri
+function sayilmayanlar(sube, ad, kisi) {
+  const markalar = new Set(), okunan = new Set();
+  for (const r of counts.values()) {
+    if (!r.kart_kodu || subeOf(r.lokasyon) !== sube) continue;
+    okunan.add(r.kart_kodu);
+    if (r.sayim_adi === ad && (!kisi || r.sayan === kisi)) { const m = (byCode.get(r.kart_kodu) || {}).marka; if (m) markalar.add(m); }
+  }
+  const out = [];
+  if (!markalar.size) return { markalar, out };
+  for (const p of products) if (!p.sayim_disi && p.marka && markalar.has(p.marka) && !okunan.has(p.kart_kodu) && systemFor(p, sube) > 0) out.push(p);
+  out.sort((a, b) => String(a.marka).localeCompare(String(b.marka), "tr") || String(a.ad).localeCompare(String(b.ad), "tr"));
+  return { markalar, out };
+}
+function sayilmayanHtml(sube, ad, kisi, acik, attr) {
+  const { markalar, out } = sayilmayanlar(sube, ad, kisi);
+  if (!markalar.size) return "";
+  const adet = out.reduce((t, p) => t + systemFor(p, sube), 0);
+  return `<div class="sym"><button class="btn sm ${out.length ? "warnb" : ""}" ${attr}>${out.length ? `${SUBE_ADI[sube]}: okutulmamış ${out.length} ürün (${fmt(adet)} adet sistemde)` : `${SUBE_ADI[sube]}: okutulmamış ürün yok`}${out.length ? (acik ? " ▴" : " ▾") : ""}</button>
+    ${acik && out.length ? `<div class="meta" style="margin:6px 0">Bu sayımda okutulan markalar (${esc([...markalar].join(", "))}) içinde sistemde stoğu görünen ama hiçbir sayımda okutulmamış ürünler. Rafta varsa okutun; yoksa fark olarak kalır.</div>
+      <div class="sfl">${out.slice(0, 300).map(p => `<div class="sfr"><div class="sfn"><b>${esc(p.ad)}</b><div class="meta">${esc(p.marka)} · ${esc(p.kart_kodu)}${p.barkod ? " · " + esc(p.barkod) : ""}</div></div><div class="sfs"><div><span>Sayılan</span><b>0</b></div><div><span>Sistem</span><b>${fmt(systemFor(p, sube))}</b></div><div class="dn"><span>Fark</span><b>-${fmt(systemFor(p, sube))}</b></div></div></div>`).join("")}</div>${out.length > 300 ? `<p class="meta">İlk 300 ürün gösteriliyor.</p>` : ""}` : ""}</div>`;
+}
+let symAcik = new Set();
 function sayimFarkHtml(ad) {
   const benim = !yonetici || lFiltre === "ben";
   const sat = [];
@@ -431,7 +456,8 @@ function sayimFarkHtml(ad) {
     <label class="chk"><input type="checkbox" data-fkd="1" ${farkYalniz ? "checked" : ""}> Yalnız farklı olanlar</label></div>
     ${goster.length ? `<div class="sfl">${goster.slice(0, 300).map(r => `<div class="sfr"><div class="sfn"><b>${esc(r.p.ad || r.kod)}</b><div class="meta">${esc(r.kod)}${r.p.barkod ? " · " + esc(r.p.barkod) : ""} · ${SUBE_ADI[r.sube]}</div></div>
       <div class="sfs"><div><span>Sayılan</span><b>${fmt(r.n)}</b>${r.siz !== r.n ? `<i>siz ${fmt(r.siz)}</i>` : ""}</div><div><span>Sistem</span><b>${fmt(r.sis)}</b></div><div class="${r.f > 0 ? "up" : r.f < 0 ? "dn" : "eq"}"><span>Fark</span><b>${r.f > 0 ? "+" : ""}${fmt(r.f)}</b></div></div></div>`).join("")}</div>${goster.length > 300 ? `<p class="meta">İlk 300 ürün gösteriliyor.</p>` : ""}`
-      : `<p class="meta">${farkYalniz ? "Farklı ürün yok; sayılanlar sistemle tutuyor." : "Ürün yok."}</p>`}</div>`;
+      : `<p class="meta">${farkYalniz ? "Farklı ürün yok; sayılanlar sistemle tutuyor." : "Ürün yok."}</p>`}
+    ${["kapaliyol", "depo"].map(sb2 => sayilmayanHtml(sb2, ad, benim ? (me || "__yok__") : null, symAcik.has(ad + "|" + sb2), `data-sym="${esc(ad + "|" + sb2)}"`)).join("")}</div>`;
 }
 function renderAllSess() {
   document.querySelectorAll("[data-lf]").forEach(b => b.classList.toggle("act", b.dataset.lf === lFiltre));
@@ -448,6 +474,7 @@ function renderAllSess() {
     ${x.st.urun && (yonetici || (me && x.k.includes(me))) ? `<div class="fkac"><button class="btn sm" data-fk="${esc(x.ad)}">${farkAcik.has(x.ad) ? "Farkları gizle" : "Sayılan ve sistem farkları"}</button></div>${farkAcik.has(x.ad) ? sayimFarkHtml(x.ad) : ""}` : ""}`).join("")
     : `<p class="muted">${lFiltre === "ben" ? "Sizin kaydınızın olduğu sayım yok." : "Henüz sayım yok."}</p>`;
   $("allSess").querySelectorAll("[data-fk]").forEach(b => b.onclick = e => { e.stopPropagation(); const a = b.dataset.fk; farkAcik.has(a) ? farkAcik.delete(a) : farkAcik.add(a); renderAllSess(); });
+  $("allSess").querySelectorAll("[data-sym]").forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.sym; symAcik.has(k) ? symAcik.delete(k) : symAcik.add(k); renderAllSess(); });
   $("allSess").querySelectorAll("[data-fkd]").forEach(b => b.onclick = e => { e.stopPropagation(); farkYalniz = !farkYalniz; renderAllSess(); });
   $("allSess").querySelectorAll("[data-delsess]").forEach(b => b.onclick = e => { e.stopPropagation(); deleteSess(b.dataset.delsess); });
   $("allSess").querySelectorAll("[data-sess]").forEach(d => d.onclick = () => { sess = d.dataset.sess; localStorage.setItem("sess", sess); $("sessIn").value = sess; editLine = null; curProduct = null; renderProduct(); renderSessions(); renderLines(); showTab("say"); toast(isClosed(sess) ? `"${sess}" kapalı; listeyi görüntülüyorsunuz` : `Sayım: ${sess}`); });
@@ -947,10 +974,11 @@ function renderFark() {
       ${locs.map(id => `<div class="locedit"><span>${esc(id)}</span><input type="number" data-flin="${esc(id)}" value="${fmt(lineRows(key, id, es).reduce((t, x) => t + Number(x.miktar), 0))}" inputmode="decimal" step="any"></div>`).join("")}
       <div class="row" style="margin-top:8px"><button class="btn" id="fGo" style="padding:12px">Ürün ekranı</button><button class="btn pri" id="fSave" style="padding:12px">Kaydet</button></div>`;
   };
-  $("farkList").innerHTML = (fs ? `<div style="margin-bottom:8px">${kisiler(fs).length ? `<div class="meta">Sayımı yapan: ${kisiler(fs).map(n => `<span class="kisi">${esc(n)}</span>`).join("")}</div>` : ""}${erpStatusHtml(fs, sube)}</div>` : "") + (diffs.length ? `<p class="meta" style="margin:0 0 6px">Düzeltmek için ürüne dokunun.</p><table><tr><th>Ürün</th><th class="n">Sistem</th><th class="n">Sayılan</th><th class="n">Fark</th></tr>
+  $("farkList").innerHTML = (fs ? `<div style="margin-bottom:8px">${kisiler(fs).length ? `<div class="meta">Sayımı yapan: ${kisiler(fs).map(n => `<span class="kisi">${esc(n)}</span>`).join("")}</div>` : ""}${erpStatusHtml(fs, sube)}${sayilmayanHtml(sube, fs, fk || null, symAcik.has("F|" + fs + "|" + sube), `data-fsym="${esc("F|" + fs + "|" + sube)}"`)}</div>` : "") + (diffs.length ? `<p class="meta" style="margin:0 0 6px">Düzeltmek için ürüne dokunun.</p><table><tr><th>Ürün</th><th class="n">Sistem</th><th class="n">Sayılan</th><th class="n">Fark</th></tr>
     ${diffs.slice(0, 500).map(r => `<tr data-k="${esc(r.p.kart_kodu)}"><td>${esc(r.p.ad)}<div class="meta">${esc(r.p.kart_kodu)}${r.counted ? "" : " · sayılmadı"}</div>${sayanlar.get(r.p.kart_kodu) ? [...sayanlar.get(r.p.kart_kodu)].map(n => `<span class="kisi">${esc(n)}</span>`).join("") : ""}</td>
     <td class="n">${fmt(r.sys)}</td><td class="n">${fmt(r.cnt)}</td><td class="n ${r.diff > 0 ? "pos" : "neg"}"><b>${r.diff > 0 ? "+" : ""}${fmt(r.diff)}</b></td></tr>${farkEdit === r.p.kart_kodu ? `<tr class="fedit"><td colspan="4">${editor(r)}</td></tr>` : ""}`).join("")}</table>
     ${diffs.length > 500 ? `<p class="muted">İlk 500 gösteriliyor; tamamı Excel raporunda.</p>` : ""}` : `<p class="muted">Fark yok.</p>`);
+  $("farkList").querySelectorAll("[data-fsym]").forEach(b => b.onclick = () => { const k = b.dataset.fsym; symAcik.has(k) ? symAcik.delete(k) : symAcik.add(k); renderFark(); });
   $("farkList").querySelectorAll("[data-k]").forEach(tr => tr.onclick = () => { farkEdit = farkEdit === tr.dataset.k ? null : tr.dataset.k; renderFark(); });
   if (farkEdit && $("fSave")) {
     const kart = farkEdit, key = lineKeyOf(kart);
