@@ -65,7 +65,9 @@
   .ibtn { border:1px solid var(--line); background:#fff; border-radius:10px; width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; flex:none; cursor:pointer; color:#555; padding:0; }
   .ibtn.sil { color:#b3261e; border-color:#f0d0cd; } .ibtn.sil:hover { background:#fdf1f0; }
   .fkac { padding:0 0 10px; border-bottom:1px solid var(--line); margin-top:-4px; }
+  .fkac { display:flex; gap:8px; flex-wrap:wrap; }
   .fkac .btn.sm { padding:6px 12px; font-size:13px; }
+  .fkac .btn.sm.act { background:var(--pri); color:#fff; border-color:var(--pri); }
   .sfp { background:#f7f7f5; border-radius:12px; padding:10px 12px; margin:0 0 12px; cursor:default; }
   .sfo { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; font-size:13px; }
   .sfo .chk { margin-left:auto; display:flex; gap:6px; align-items:center; }
@@ -437,7 +439,16 @@ function sayilmayanHtml(sube, ad, kisi, acik, attr) {
     ${acik && out.length ? `<div class="meta" style="margin:6px 0">Bu sayımda okutulan markalar (${esc([...markalar].join(", "))}) içinde sistemde stoğu görünen ama hiçbir sayımda okutulmamış ürünler. Rafta varsa okutun; yoksa fark olarak kalır.</div>
       <div class="sfl">${out.slice(0, 300).map(p => `<div class="sfr"><div class="sfn"><b>${esc(p.ad)}</b><div class="meta">${esc(p.marka)} · ${esc(p.kart_kodu)}${p.barkod ? " · " + esc(p.barkod) : ""}</div></div><div class="sfs"><div><span>Sayılan</span><b>0</b></div><div><span>Sistem</span><b>${fmt(systemFor(p, sube))}</b></div><div class="dn"><span>Fark</span><b>-${fmt(systemFor(p, sube))}</b></div></div></div>`).join("")}</div>${out.length > 300 ? `<p class="meta">İlk 300 ürün gösteriliyor.</p>` : ""}` : ""}</div>`;
 }
-let symAcik = new Set();
+let symAcik = new Set(); const okuAcik = new Set();
+function okuKisi() { return (!yonetici || lFiltre === "ben") ? (me || "__yok__") : null; }
+function okutulmayanSay(ad) { const k = okuKisi(); return ["kapaliyol", "depo"].reduce((t, sb2) => t + sayilmayanlar(sb2, ad, k).out.length, 0); }
+function okutulmayanHtml(ad) {
+  const k = okuKisi(), bolum = ["kapaliyol", "depo"].map(sb2 => ({ sb2, ...sayilmayanlar(sb2, ad, k) })).filter(x => x.markalar.size);
+  const sat = bolum.flatMap(x => x.out.map(p => ({ p, sube: x.sb2 })));
+  const markalar = [...new Set(bolum.flatMap(x => [...x.markalar]))];
+  return `<div class="sfp" onclick="event.stopPropagation()"><div class="meta" style="margin-bottom:6px">Bu sayımda okutulan markalar${k ? " (sizin okuttuklarınız)" : ""}: <b>${esc(markalar.join(", ") || "-")}</b>. Sistemde stoğu görünen ama hiçbir sayımda okutulmamış ürünler. Rafta varsa okutun.</div>
+    ${sat.length ? `<div class="sfl">${sat.slice(0, 300).map(({ p, sube }) => `<div class="sfr"><div class="sfn"><b>${esc(p.ad)}</b><div class="meta">${esc(p.marka)} · ${esc(p.kart_kodu)}${p.barkod ? " · " + esc(p.barkod) : ""} · ${SUBE_ADI[sube]}</div></div><div class="sfs"><div><span>Sayılan</span><b>0</b></div><div><span>Sistem</span><b>${fmt(systemFor(p, sube))}</b></div><div class="dn"><span>Fark</span><b>-${fmt(systemFor(p, sube))}</b></div></div></div>`).join("")}</div>${sat.length > 300 ? `<p class="meta">İlk 300 ürün gösteriliyor.</p>` : ""}` : `<p class="meta">Okutulmamış ürün yok.</p>`}</div>`;
+}
 function sayimFarkHtml(ad) {
   const benim = !yonetici || lFiltre === "ben";
   const sat = [];
@@ -456,8 +467,7 @@ function sayimFarkHtml(ad) {
     <label class="chk"><input type="checkbox" data-fkd="1" ${farkYalniz ? "checked" : ""}> Yalnız farklı olanlar</label></div>
     ${goster.length ? `<div class="sfl">${goster.slice(0, 300).map(r => `<div class="sfr"><div class="sfn"><b>${esc(r.p.ad || r.kod)}</b><div class="meta">${esc(r.kod)}${r.p.barkod ? " · " + esc(r.p.barkod) : ""} · ${SUBE_ADI[r.sube]}</div></div>
       <div class="sfs"><div><span>Sayılan</span><b>${fmt(r.n)}</b>${r.siz !== r.n ? `<i>siz ${fmt(r.siz)}</i>` : ""}</div><div><span>Sistem</span><b>${fmt(r.sis)}</b></div><div class="${r.f > 0 ? "up" : r.f < 0 ? "dn" : "eq"}"><span>Fark</span><b>${r.f > 0 ? "+" : ""}${fmt(r.f)}</b></div></div></div>`).join("")}</div>${goster.length > 300 ? `<p class="meta">İlk 300 ürün gösteriliyor.</p>` : ""}`
-      : `<p class="meta">${farkYalniz ? "Farklı ürün yok; sayılanlar sistemle tutuyor." : "Ürün yok."}</p>`}
-    ${["kapaliyol", "depo"].map(sb2 => sayilmayanHtml(sb2, ad, benim ? (me || "__yok__") : null, symAcik.has(ad + "|" + sb2), `data-sym="${esc(ad + "|" + sb2)}"`)).join("")}</div>`;
+      : `<p class="meta">${farkYalniz ? "Farklı ürün yok; sayılanlar sistemle tutuyor." : "Ürün yok."}</p>`}</div>`;
 }
 function renderAllSess() {
   document.querySelectorAll("[data-lf]").forEach(b => b.classList.toggle("act", b.dataset.lf === lFiltre));
@@ -471,10 +481,10 @@ function renderAllSess() {
   $("allSess").innerHTML = rows.length ? rows.map(x => `<div class="line" data-sess="${esc(x.ad)}"><div class="nm"><b>${isClosed(x.ad) ? "🔒" : "🟢"} ${esc(x.ad)}</b>
     <div>${x.k.length ? x.k.map(n => `<span class="kisi">${esc(n)}</span>`).join("") : `<span class="meta">kayıt yok</span>`}</div>
     <div class="meta">${x.st.urun} ürün · ${fmt(x.st.adet)} adet${isClosed(x.ad) ? ` · kapandı ${fmtDate(x.l.kapanis)} (${esc(x.l.kapatan || "")})` : " · açık"}</div>${yonetici ? `<div>${erpStatusHtml(x.ad, "kapaliyol")}${erpStatusHtml(x.ad, "depo")}</div>` : ""}</div>${yonetici ? `<button class="ibtn sil" data-delsess="${esc(x.ad)}" title="Sayımı sil" aria-label="Sayımı sil"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>` : ""}<div class="meta">Aç ›</div></div>
-    ${x.st.urun && (yonetici || (me && x.k.includes(me))) ? `<div class="fkac"><button class="btn sm" data-fk="${esc(x.ad)}">${farkAcik.has(x.ad) ? "Farkları gizle" : "Sayılan ve sistem farkları"}</button></div>${farkAcik.has(x.ad) ? sayimFarkHtml(x.ad) : ""}` : ""}`).join("")
+    ${x.st.urun && (yonetici || (me && x.k.includes(me))) ? (() => { const n = okutulmayanSay(x.ad); return `<div class="fkac"><button class="btn sm ${farkAcik.has(x.ad) ? "act" : ""}" data-fk="${esc(x.ad)}">Sayılan ve sistem farkları</button><button class="btn sm ${n ? "warnb" : ""} ${okuAcik.has(x.ad) ? "act" : ""}" data-oku="${esc(x.ad)}">Okutulmayanlar${n ? ` (${n})` : ""}</button></div>${farkAcik.has(x.ad) ? sayimFarkHtml(x.ad) : okuAcik.has(x.ad) ? okutulmayanHtml(x.ad) : ""}`; })() : ""}`).join("")
     : `<p class="muted">${lFiltre === "ben" ? "Sizin kaydınızın olduğu sayım yok." : "Henüz sayım yok."}</p>`;
-  $("allSess").querySelectorAll("[data-fk]").forEach(b => b.onclick = e => { e.stopPropagation(); const a = b.dataset.fk; farkAcik.has(a) ? farkAcik.delete(a) : farkAcik.add(a); renderAllSess(); });
-  $("allSess").querySelectorAll("[data-sym]").forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.sym; symAcik.has(k) ? symAcik.delete(k) : symAcik.add(k); renderAllSess(); });
+  $("allSess").querySelectorAll("[data-fk]").forEach(b => b.onclick = e => { e.stopPropagation(); const a = b.dataset.fk; okuAcik.delete(a); farkAcik.has(a) ? farkAcik.delete(a) : farkAcik.add(a); renderAllSess(); });
+  $("allSess").querySelectorAll("[data-oku]").forEach(b => b.onclick = e => { e.stopPropagation(); const a = b.dataset.oku; farkAcik.delete(a); okuAcik.has(a) ? okuAcik.delete(a) : okuAcik.add(a); renderAllSess(); });
   $("allSess").querySelectorAll("[data-fkd]").forEach(b => b.onclick = e => { e.stopPropagation(); farkYalniz = !farkYalniz; renderAllSess(); });
   $("allSess").querySelectorAll("[data-delsess]").forEach(b => b.onclick = e => { e.stopPropagation(); deleteSess(b.dataset.delsess); });
   $("allSess").querySelectorAll("[data-sess]").forEach(d => d.onclick = () => { sess = d.dataset.sess; localStorage.setItem("sess", sess); $("sessIn").value = sess; editLine = null; curProduct = null; renderProduct(); renderSessions(); renderLines(); showTab("say"); toast(isClosed(sess) ? `"${sess}" kapalı; listeyi görüntülüyorsunuz` : `Sayım: ${sess}`); });
