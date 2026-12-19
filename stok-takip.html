@@ -211,11 +211,50 @@ code{background:#f0f2f5;padding:0 4px;border-radius:3px}
  .mk .nm label{display:inline-flex;align-items:center;gap:4px}
 }
 @media print{#navwrap,#groups{display:none!important}body{padding-bottom:0}}
+
+/* ===== Evdek ortak görünüm (Satış / Stok Sayım ile aynı dil) ===== */
+:root{--bg:#f3f3f1;--ink:#2b2b2a;--mut:#7b7b77;--line:#e3e3df;--acc:#373736;--acc2:#ececea;--ok:#1e7a46;--okb:#e7f3ec;--info:#373736;--infob:#f0f0ed}
+body{font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;letter-spacing:.1px}
+header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:10px 14px}
+header h1{font-size:13px;font-weight:400;color:var(--mut);text-transform:uppercase;letter-spacing:2px;display:flex;align-items:center;gap:10px}
+header h1 img{height:24px;display:block}
+header h1 .sep{width:1px;height:18px;background:var(--line)}
+#refInfo{color:var(--mut)}
+#fileStatus{background:#f0f0ed;color:var(--mut);cursor:pointer}
+#fileStatus.ok{background:var(--okb);color:var(--ok)}
+#fileStatus.bad{background:var(--warnb);color:var(--warn)}
+#navwrap{box-shadow:none}
+#groups{padding:0 12px;gap:2px;align-items:stretch}
+#groups button{border-radius:0;padding:12px 14px 10px;border-bottom:2px solid transparent;font-weight:500}
+#groups button:hover{background:none;color:var(--ink)}
+#groups button.on{background:none;color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+#groups .prim{color:var(--mut);font-weight:500}
+#tabs{background:#fff;border-top:1px solid var(--line);padding:8px 12px}
+#tabs button{border-color:var(--line);color:var(--mut);border-radius:20px}
+#tabs button:hover{border-color:var(--mut)}
+#tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{border-radius:12px}
+button.p:hover{background:#1f1f1e}
+.colq:focus{border-color:var(--acc);box-shadow:0 0 0 2px #37373622}.colq.on{border-color:var(--acc);background-color:#f6f6f4}
+#toast div{background:#2b2b2a}
+@media(max-width:760px){
+ body{padding-bottom:env(safe-area-inset-bottom)}
+ header{padding:8px 12px}
+ header h1{font-size:12px;letter-spacing:1.5px;gap:8px}
+ header h1 img{height:22px}
+ #groups{position:static;box-shadow:none;border-top:0;padding:0;gap:0;background:#fff}
+ #groups button{border-radius:0;padding:8px 2px 7px;font-size:12px;gap:3px;border-bottom:2px solid transparent}
+ #groups button.on{background:none;border-bottom-color:var(--ink)}
+ #groups .gb{top:4px}
+ #tabs{border-top:1px solid var(--line)}
+ #toast{bottom:calc(14px + env(safe-area-inset-bottom))}
+ .mbar{left:8px;bottom:calc(10px + env(safe-area-inset-bottom));background:#2b2b2a}
+}
 </style>
 </head>
 <body>
 <header>
-  <h1>Evdek Stok Yönetimi</h1>
+  <h1><img alt="evdek" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJ4AAAAwBAMAAAASvd7WAAAAG1BMVEU3NzY3NzY3NzY3NzY3NzY3NzY3NzY3NzYAAACI2cd+AAAACXRSTlMA/9hIJGy0kADYr0XNAAAEZElEQVR42u2X228UVRzHP3NmplvA4PwW2sZ4ybQaDJqUQUJNSqOrWDSCZpEaL4G4XILxidaY+G/w4IsPxjXoGwmLik+GrAnwQmK2GrTxthuiRqWQCSq97M2HM2dmdrdEMcannqczv8v3nPP7/uZ7ZixuZTiHrLd7jGPB2uP8u2FLtte4V/zkQfHfjlW8VbxVvP8fz7nlzNzKCgTA5N2nGFxTuXny9hFv/mo5JTTH3p3dNHqye4koYkxERLLTwNjRIx3advQw4MyIiGSDWK+eFBEROdypV5khsIFdX+rn2afm2HR2biGF1/f5NzfgWBGA6w9fzlgLgHtFe79+sQJsrvWHAIxeXbegwL5osi/ABdpBAueGTMBDGo72pci83/hPB+nS1bBQMApMjYxMQt1nCcIkpAEl3Cow8LwHjWnNYQkGR0Z2AT91UjsB2CKSB9glkoUZGUhCZmQAtooMBnERgWGRIwCuiARJ/fbKIIAlcp+5CGQaK31FiPg4ItkgQhfJQkbMko+LbIzxHBEPFAWs77T7QziBQztv4DLg0YJndSe9pa3jcKeenc2n3ocW+KCcEusjSzNHm7pH3GfjWBWO4UZ81HUL11CmU9+jHjPyCn0VUAri6+4T2gEBrnkOsKDI2sQP2CEHUhQY9twSawC1g754P0sQcJqGaYAiz+gzG78H2BBf340Cf0TTCb0v5dFM6l/gYyyYjlevUcdN3kMPqNOXJFSwolkNp6zx9qTdbZoeUb124JZ5NL3eLBCkDecNXiZkN4BT1hVwtgCEKPDCjI7xKy3o2L8L+LXb5gG2AdjfRsV5oKZ34YTUAFo/xGecvX05VwacEnuK+OSL6Z4w7LlRQtsc17qZnloQxOVLv30rK18OoA/a0zfBa+Z5H+DBFPOpUet6LgPsBk6g+fC79bmmVwnTletBSJ0GTW0rwvEBlh+JOupXOL+unitjh+w/Dh7l7v2FAPVtUUIE9cSnFIrATPprMOpjkQIoES0SXuLJSJbHZEPP9+SMZBmWDYAqxx1Oqus/gi26BiF24lkGPksb9NhZROHTyoGqrEBJBRtC6nSn5wHX6EJSgFMwwTmtL25KIhLdrwduqDuhw18BmikBwfSgW6Ke5wyoFvzYjbcEYQOrZOZx+UKgkedMz4laQI0GqEaBVq63Y3/PmzezwHVjfjo6XyPfnTABnIMCoKSbMFCSFcO7EikYdo3eD6WDt4q+ODgoAygUtN7o/s+gHcueMtei83JUjTzL9/YeF4o0coqGD++8OtXhr3vEstfw4fIU2AdKkfcDuLZpX7pId5mVfRvmhxa5VF2X/ixgOARjuJKB6voXqnMw9ZW1AM3XKtyoXvsz8t8Rut9rml+aq9rQWnABqwPvt35zqUF7/BdozQF95/X3xsWhRbATvOainn3RrxSwtH0lzUp05Gx0NHezUaCfvY5oP86KSjx5qJvjgx0UPicicn8u+R+0Xx+OAyb3xXFvxtfJ34ydG++pnvwngX8BVV03Qjr96QwAAAAASUVORK5CYII="><span class="sep"></span>Stok Takip</h1>
   <span id="fileStatus">Veri dosyası bağlı değil</span>
   <span class="sp"></span>
   <span class="small" id="refInfo"></span>
