@@ -22,8 +22,19 @@
   header .who { font-size:13px; color:var(--mut); }
   .dot { width:9px; height:9px; border-radius:50%; background:#aaa; display:inline-block; }
   .dot.on { background:#4ade80; }
-  nav { display:flex; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:44px; z-index:4; }
-  nav button { flex:1; border:0; background:none; padding:12px 4px; font-size:15px; color:var(--mut); border-bottom:3px solid transparent; }
+  nav { display:flex; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:var(--hh, 44px); z-index:4; }
+  nav button { flex:1; border:0; background:none; padding:8px 4px 7px; font-size:12px; color:var(--mut); border-bottom:2px solid transparent; display:flex; flex-direction:column; align-items:center; gap:3px; line-height:1.2; }
+  .ic { width:18px; height:18px; flex:none; vertical-align:-3px; }
+  nav button .ic { width:22px; height:22px; }
+  .btn .ic { margin-right:6px; }
+  #soundBtn { background:none; border:0; color:var(--mut); padding:4px; display:inline-flex; }
+  #soundBtn .ic { width:22px; height:22px; }
+  .sdot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--ok); margin-right:6px; vertical-align:2px; }
+  .erpbtn .ic { width:15px; height:15px; margin-right:4px; vertical-align:-3px; }
+  .alertbox .ic { width:20px; height:20px; margin-right:6px; vertical-align:-4px; }
+  .filebtn { display:inline-flex; align-items:center; justify-content:center; width:100%; border:1px solid var(--line); background:#fff; border-radius:10px; padding:12px 8px; font-size:15px; cursor:pointer; }
+  .filebtn input { position:absolute; width:1px; height:1px; opacity:0; }
+  .filebtn .fn { color:var(--mut); font-size:13px; margin-left:8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   nav button.act { color:var(--pri); border-color:var(--pri); font-weight:600; }
   main { padding:12px; max-width:640px; margin:0 auto; }
   .card { background:var(--card); border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.06); }
@@ -64,7 +75,7 @@
   .chips button.act { background:var(--pri); color:#fff; border-color:var(--pri); }
   .ibtn { border:1px solid var(--line); background:#fff; border-radius:10px; width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; flex:none; cursor:pointer; color:#555; padding:0; }
   .ibtn.sil { color:#b3261e; border-color:#f0d0cd; } .ibtn.sil:hover { background:#fdf1f0; }
-  .fkac { padding:0 0 10px; border-bottom:1px solid var(--line); margin-top:-4px; }
+  .fkac { padding:2px 0 10px; border-bottom:1px solid var(--line); }
   .fkac { display:flex; gap:8px; flex-wrap:wrap; }
   .fkac .btn.sm { padding:6px 12px; font-size:13px; }
   .fkac .btn.sm.act { background:var(--pri); color:#fff; border-color:var(--pri); }
@@ -148,15 +159,47 @@
 <header>
   <h1><img alt="evdek" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJ4AAAAwBAMAAAASvd7WAAAAG1BMVEU3NzY3NzY3NzY3NzY3NzY3NzY3NzY3NzYAAACI2cd+AAAACXRSTlMA/9hIJGy0kADYr0XNAAAEZElEQVR42u2X228UVRzHP3NmplvA4PwW2sZ4ybQaDJqUQUJNSqOrWDSCZpEaL4G4XILxidaY+G/w4IsPxjXoGwmLik+GrAnwQmK2GrTxthuiRqWQCSq97M2HM2dmdrdEMcannqczv8v3nPP7/uZ7ZixuZTiHrLd7jGPB2uP8u2FLtte4V/zkQfHfjlW8VbxVvP8fz7nlzNzKCgTA5N2nGFxTuXny9hFv/mo5JTTH3p3dNHqye4koYkxERLLTwNjRIx3advQw4MyIiGSDWK+eFBEROdypV5khsIFdX+rn2afm2HR2biGF1/f5NzfgWBGA6w9fzlgLgHtFe79+sQJsrvWHAIxeXbegwL5osi/ABdpBAueGTMBDGo72pci83/hPB+nS1bBQMApMjYxMQt1nCcIkpAEl3Cow8LwHjWnNYQkGR0Z2AT91UjsB2CKSB9glkoUZGUhCZmQAtooMBnERgWGRIwCuiARJ/fbKIIAlcp+5CGQaK31FiPg4ItkgQhfJQkbMko+LbIzxHBEPFAWs77T7QziBQztv4DLg0YJndSe9pa3jcKeenc2n3ocW+KCcEusjSzNHm7pH3GfjWBWO4UZ81HUL11CmU9+jHjPyCn0VUAri6+4T2gEBrnkOsKDI2sQP2CEHUhQY9twSawC1g754P0sQcJqGaYAiz+gzG78H2BBf340Cf0TTCb0v5dFM6l/gYyyYjlevUcdN3kMPqNOXJFSwolkNp6zx9qTdbZoeUb124JZ5NL3eLBCkDecNXiZkN4BT1hVwtgCEKPDCjI7xKy3o2L8L+LXb5gG2AdjfRsV5oKZ34YTUAFo/xGecvX05VwacEnuK+OSL6Z4w7LlRQtsc17qZnloQxOVLv30rK18OoA/a0zfBa+Z5H+DBFPOpUet6LgPsBk6g+fC79bmmVwnTletBSJ0GTW0rwvEBlh+JOupXOL+unitjh+w/Dh7l7v2FAPVtUUIE9cSnFIrATPprMOpjkQIoES0SXuLJSJbHZEPP9+SMZBmWDYAqxx1Oqus/gi26BiF24lkGPksb9NhZROHTyoGqrEBJBRtC6nSn5wHX6EJSgFMwwTmtL25KIhLdrwduqDuhw18BmikBwfSgW6Ke5wyoFvzYjbcEYQOrZOZx+UKgkedMz4laQI0GqEaBVq63Y3/PmzezwHVjfjo6XyPfnTABnIMCoKSbMFCSFcO7EikYdo3eD6WDt4q+ODgoAygUtN7o/s+gHcueMtei83JUjTzL9/YeF4o0coqGD++8OtXhr3vEstfw4fIU2AdKkfcDuLZpX7pId5mVfRvmhxa5VF2X/ixgOARjuJKB6voXqnMw9ZW1AM3XKtyoXvsz8t8Rut9rml+aq9rQWnABqwPvt35zqUF7/BdozQF95/X3xsWhRbATvOainn3RrxSwtH0lzUp05Gx0NHezUaCfvY5oP86KSjx5qJvjgx0UPicicn8u+R+0Xx+OAyb3xXFvxtfJ34ydG++pnvwngX8BVV03Qjr96QwAAAAASUVORK5CYII="><span class="sep"></span>Stok Sayım</h1>
   <span class="who" id="whoLbl"></span>
-  <button id="soundBtn" title="Okutma sesi" style="background:none;border:0;color:var(--ink);font-size:20px;padding:0 4px">🔊</button>
+  <button id="soundBtn" title="Okutma sesi" aria-label="Okutma sesi"></button>
   <span class="dot" id="liveDot" title="Canlı bağlantı"></span>
 </header>
 <nav>
-  <button data-tab="say" class="act">Sayım</button>
-  <button data-tab="liste">Sayımlar</button>
-  <button data-tab="fark" class="hidden" id="navFark">Sayım sonuçları</button>
-  <button data-tab="ayar">Ayarlar</button>
+  <button data-tab="say" class="act" data-i="tara">Sayım</button>
+  <button data-tab="liste" data-i="liste">Sayımlar</button>
+  <button data-tab="fark" class="hidden" id="navFark" data-i="sonuc">Sonuçlar</button>
+  <button data-tab="ayar" data-i="ayar">Ayarlar</button>
 </nav>
+<script>
+// çizgisel ikonlar (Satış uygulamasıyla aynı dil)
+const SYI = {
+  tara: '<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/>',
+  liste: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  sonuc: '<path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/>',
+  ayar: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  ses: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+  sessiz: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
+  kamera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  dur: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  fener: '<path d="M18 6 6 18M8 2h8l-1 6H9zM9 8l-1 14h8l-1-14"/>',
+  kilit: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  acik: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  tik: '<path d="M20 6 9 17l-5-5"/>',
+  kutu: '<rect x="3" y="3" width="18" height="18" rx="3"/>',
+  kututik: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>',
+  uyari: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  yasak: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  dosya: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/>',
+};
+const SI = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYI[n] || ""}</svg>`;
+document.querySelectorAll("nav button[data-i]").forEach(b => { b.innerHTML = SI(b.dataset.i) + `<span>${b.textContent}</span>`; });
+document.addEventListener("DOMContentLoaded", () => {
+  const c = document.getElementById("camBtn"); if (c && !c.innerHTML.trim()) c.innerHTML = SI("kamera") + "Kamerayı aç";
+  const t = document.getElementById("torchBtn"); if (t) t.innerHTML = SI("fener");
+  const fb = document.querySelector("#prodFileBtn .fbi"); if (fb) fb.outerHTML = SI("dosya");
+  const f = document.getElementById("prodFile"); if (f) f.addEventListener("change", () => { const n = document.getElementById("prodFileAd"); if (n) n.textContent = f.files[0] ? f.files[0].name : ""; });
+});
+// başlık yüksekliği ölçülür, sekmeler hemen altına yapışır
+(function () { const f = () => { const h = document.querySelector("header"); if (h) document.documentElement.style.setProperty("--hh", h.offsetHeight + "px"); }; f(); addEventListener("resize", f); if (window.ResizeObserver) new ResizeObserver(f).observe(document.querySelector("header")); })();
+</script>
 <main>
   <div id="loading" class="card">Ürünler yükleniyor…</div>
   <div id="bagNot" class="card bagnot hidden"></div>
@@ -171,13 +214,13 @@
       <datalist id="sessList"></datalist>
       <div id="sessStatus"></div>
       <div class="locs" id="locBtns"></div>
-      <div style="margin-top:10px"><a href="#" id="allSessToggle">📋 Tüm sayımlar</a></div>
+      <div class="hidden"><a href="#" id="allSessToggle"></a></div>
       </div>
     </div>
     <div class="card" id="camCard">
-      <div id="reader"><button id="torchBtn" title="Fener">🔦</button><video id="camVideo" playsinline muted autoplay></video></div>
+      <div id="reader"><button id="torchBtn" title="Fener" aria-label="Fener"></button><video id="camVideo" playsinline muted autoplay></video></div>
       <div class="row" style="margin-top:8px">
-        <button class="btn pri" id="camBtn">📷 Kamerayı aç</button>
+        <button class="btn pri" id="camBtn"></button>
       </div>
       <p class="muted" id="scanHint" style="margin:8px 0 0">Okutulan her ürün otomatik 1 adet eklenir. Elinizdeki toplam farklıysa ürün kartında toplamı yazıp kaydedin.</p>
       <div class="row" id="manualRow" style="margin-top:6px">
@@ -247,7 +290,7 @@
     <div class="card">
       <h2>Ürün listesi yükle</h2>
       <p class="muted">ERP12'den indirdiğiniz ürün listesini (Excel ya da CSV) olduğu gibi seçin. Kart/stok kodu, barkod, stok adı, marka, birim, mağaza ve depo miktarı sütunları kendiliğinden tanınır. Dosyada olmayan bilgi değişmez; sayımlar silinmez. Yeni eklenen barkodlarla yapılmış "listede olmayan" sayımlar ürüne bağlanır.</p>
-      <input type="file" id="prodFile" accept=".csv,.xls,.xlsx">
+      <label class="filebtn" id="prodFileBtn"><input type="file" id="prodFile" accept=".csv,.xls,.xlsx"><span class="fbi"></span>Ürün listesi dosyasını seç<span class="fn" id="prodFileAd"></span></label>
       <p class="muted" id="prodUpMsg"></p>
     </div>
     <div class="card">
@@ -335,7 +378,7 @@ function beep(kind = "ok") {
   } catch (e) {}
   if (vibOn && navigator.vibrate) navigator.vibrate(kind === "ok" ? 50 : [150, 80, 150]);
 }
-function renderSound() { $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; $("soundChk").checked = soundOn; $("vibChk").checked = vibOn; }
+function renderSound() { $("soundBtn").innerHTML = SI(soundOn ? "ses" : "sessiz"); $("soundChk").checked = soundOn; $("vibChk").checked = vibOn; }
 function setSound(v) { soundOn = v; localStorage.setItem("sound", v ? "1" : "0"); renderSound(); if (v) beep("ok"); }
 $("soundBtn").onclick = () => { setSound(!soundOn); toast(soundOn ? "Ses açık" : "Ses kapalı"); };
 $("soundChk").onchange = e => setSound(e.target.checked);
@@ -379,7 +422,7 @@ function erpStatusHtml(ad, sube) {
   const m = erpMark(ad, sube), recs = [...counts.values()].filter(r => r.sayim_adi === ad && subeOf(r.lokasyon) === sube);
   if (!recs.length && !m) return "";
   const after = m ? recs.filter(r => !recAdded(r)).length : 0, l = lists.get(ad) || {};
-  return `<button class="tag erpbtn${m ? " on" : ""}" data-erp="${esc(ad)}" data-erps="${sube}">${m ? "✅" : "⬜"} ${SUBE_ADI[sube]} · ${m ? `Erp12'ye eklendi ${fmtDate(m)}${l[ERP_COL[sube] + "_kisi"] ? " (" + esc(l[ERP_COL[sube] + "_kisi"]) + ")" : ""}` : "Erp12'ye eklenmedi"}</button>${after ? `<span class="tag warn">⚠ İşaretten sonra ${after} yeni kayıt</span>` : ""}`;
+  return `<button class="tag erpbtn${m ? " on" : ""}" data-erp="${esc(ad)}" data-erps="${sube}">${SI(m ? "kututik" : "kutu")}${SUBE_ADI[sube]} · ${m ? `Erp12'ye eklendi ${fmtDate(m)}${l[ERP_COL[sube] + "_kisi"] ? " (" + esc(l[ERP_COL[sube] + "_kisi"]) + ")" : ""}` : "Erp12'ye eklenmedi"}</button>${after ? `<span class="tag warn">İşaretten sonra ${after} yeni kayıt</span>` : ""}`;
 }
 document.addEventListener("click", e => {
   const b = e.target && e.target.closest && e.target.closest("[data-erp]"); if (!b) return;
@@ -391,12 +434,12 @@ function renderSessStatus() {
   const box = $("sessStatus"); if (!sess) { box.innerHTML = ""; return; }
   const l = lists.get(sess);
   if (isClosed(sess)) {
-    box.innerHTML = `<div class="warnbox">🔒 <b>${esc(sess)}</b> sayımı kapatıldı (${esc(l.kapatan || "")}, ${fmtDate(l.kapanis)}). Bu sayıma okutma ve düzeltme yapılamaz.
-      <button class="btn" style="width:100%;margin-top:8px" id="sessReopen">🔓 Sayımı tekrar aç</button></div>`;
+    box.innerHTML = `<div class="warnbox">${SI("kilit")} <b>${esc(sess)}</b> sayımı kapatıldı (${esc(l.kapatan || "")}, ${fmtDate(l.kapanis)}). Bu sayıma okutma ve düzeltme yapılamaz.
+      <button class="btn" style="width:100%;margin-top:8px" id="sessReopen">${SI("acik")}Sayımı tekrar aç</button></div>`;
     $("sessReopen").onclick = () => setSessState(sess, "acik");
   } else {
     const st = sessStats(sess);
-    box.innerHTML = st.urun ? `<button class="btn ok" style="width:100%;margin-bottom:10px;padding:12px" id="sessClose">✓ "${esc(sess)}" sayımını bitir ve kaydet</button>` : "";
+    box.innerHTML = st.urun ? `<button class="btn ok" style="width:100%;margin-bottom:10px;padding:12px" id="sessClose">${SI("tik")}"${esc(sess)}" sayımını bitir ve kaydet</button>` : "";
     if ($("sessClose")) $("sessClose").onclick = () => setSessState(sess, "kapali");
   }
 }
@@ -478,7 +521,7 @@ function renderAllSess() {
   if (q) rows = rows.filter(x => (x.ad + " " + x.k.join(" ")).toLocaleLowerCase("tr-TR").includes(q));
   rows.sort((a, b) => (isClosed(a.ad) - isClosed(b.ad)) || a.ad.localeCompare(b.ad, "tr"));
   $("lOzet").textContent = `${rows.length} sayım · ${rows.filter(x => !isClosed(x.ad)).length} açık`;
-  $("allSess").innerHTML = rows.length ? rows.map(x => `<div class="line" data-sess="${esc(x.ad)}"><div class="nm"><b>${isClosed(x.ad) ? "🔒" : "🟢"} ${esc(x.ad)}</b>
+  $("allSess").innerHTML = rows.length ? rows.map(x => `<div class="line" data-sess="${esc(x.ad)}"><div class="nm"><b>${isClosed(x.ad) ? SI("kilit") + " " : `<span class="sdot" title="Açık"></span>`}${esc(x.ad)}</b>
     <div>${x.k.length ? x.k.map(n => `<span class="kisi">${esc(n)}</span>`).join("") : `<span class="meta">kayıt yok</span>`}</div>
     <div class="meta">${x.st.urun} ürün · ${fmt(x.st.adet)} adet${isClosed(x.ad) ? ` · kapandı ${fmtDate(x.l.kapanis)} (${esc(x.l.kapatan || "")})` : " · açık"}</div>${yonetici ? `<div>${erpStatusHtml(x.ad, "kapaliyol")}${erpStatusHtml(x.ad, "depo")}</div>` : ""}</div>${yonetici ? `<button class="ibtn sil" data-delsess="${esc(x.ad)}" title="Sayımı sil" aria-label="Sayımı sil"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>` : ""}<div class="meta">Aç ›</div></div>
     ${x.st.urun && (yonetici || (me && x.k.includes(me))) ? (() => { const n = okutulmayanSay(x.ad); return `<div class="fkac"><button class="btn sm ${farkAcik.has(x.ad) ? "act" : ""}" data-fk="${esc(x.ad)}">Sayılan ve sistem farkları</button><button class="btn sm ${n ? "warnb" : ""} ${okuAcik.has(x.ad) ? "act" : ""}" data-oku="${esc(x.ad)}">Okutulmayanlar${n ? ` (${n})` : ""}</button></div>${farkAcik.has(x.ad) ? sayimFarkHtml(x.ad) : okuAcik.has(x.ad) ? okutulmayanHtml(x.ad) : ""}`; })() : ""}`).join("")
@@ -650,7 +693,7 @@ async function startCam() {
     const detP = getDetector();
     camStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
     const v = $("camVideo"); v.srcObject = camStream; v.muted = true;
-    camOn = true; $("camBtn").textContent = "⏹ Kamerayı kapat"; document.body.classList.add("scanning"); renderSessMini(); scrollToCam();
+    camOn = true; $("camBtn").innerHTML = SI("dur") + "Kamerayı kapat"; document.body.classList.add("scanning"); renderSessMini(); scrollToCam();
     await v.play().catch(() => {});
     try { const tr = camStream.getVideoTracks()[0]; const caps = tr.getCapabilities ? tr.getCapabilities() : {};
       if (caps.focusMode && caps.focusMode.includes("continuous")) await tr.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
@@ -695,9 +738,9 @@ async function stopCam() {
   camOn = false; $("torchBtn").classList.remove("on");
   if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
   const v = $("camVideo"); if (v) v.srcObject = null;
-  $("camBtn").textContent = "📷 Kamerayı aç"; document.body.classList.remove("scanning", "showSess");
+  $("camBtn").innerHTML = SI("kamera") + "Kamerayı aç"; document.body.classList.remove("scanning", "showSess");
 }
-function renderSessMini() { const m = $("sessMini"); if (m) m.innerHTML = `📋 ${esc(sess || "Sayım adı yok")} · ${esc(curLoc)} <span class="meta" style="float:right">değiştir ▾</span>`; }
+function renderSessMini() { const m = $("sessMini"); if (m) m.innerHTML = `${SI("liste")} ${esc(sess || "Sayım adı yok")} · ${esc(curLoc)} <span class="meta" style="float:right">değiştir ▾</span>`; }
 $("sessMini").onclick = () => document.body.classList.toggle("showSess");
 function scrollToCam() { const c = $("camCard"); const y = c.getBoundingClientRect().top + window.scrollY - 100; window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); }
 $("camBtn").onclick = () => camOn ? stopCam() : startCam();
@@ -761,20 +804,20 @@ function renderProduct() {
   const sube = subeOf(curLoc);
   if (curProduct.excluded) {
     const p = curProduct.p;
-    c.innerHTML = `<div class="alertbox orange"><b>⚠ SAYIM DIŞI ÜRÜN</b><br>${esc(p.marka || "")} markalı ürünler bu sayımda sayılmıyor. Kayıt eklenmedi.</div>
+    c.innerHTML = `<div class="alertbox orange"><b>${SI("uyari")}SAYIM DIŞI ÜRÜN</b><br>${esc(p.marka || "")} markalı ürünler bu sayımda sayılmıyor. Kayıt eklenmedi.</div>
       <p class="pname">${esc(p.ad)}</p><div class="meta">${esc(p.kart_kodu)} · ${esc(p.barkod || "")}</div>`;
     return;
   }
   if (curProduct.invalid) {
     const n = curProduct.barkod.replace(/\D/g, "").length, harf = /\D/.test(curProduct.barkod);
-    c.innerHTML = `<div class="alertbox orange"><b>⚠ GEÇERSİZ BARKOD</b><br>Listede olmayan ürün yalnızca <b>8 ya da 13 haneli</b> barkodla eklenebilir. Bu barkod ${harf ? "rakam dışı karakter içeriyor" : `<b>${curProduct.barkod.length} haneli</b> (${curProduct.barkod.length < 8 ? "eksik" : curProduct.barkod.length < 13 ? "8 ile 13 arasında" : "fazla"})`}.</div>
+    c.innerHTML = `<div class="alertbox orange"><b>${SI("uyari")}GEÇERSİZ BARKOD</b><br>Listede olmayan ürün yalnızca <b>8 ya da 13 haneli</b> barkodla eklenebilir. Bu barkod ${harf ? "rakam dışı karakter içeriyor" : `<b>${curProduct.barkod.length} haneli</b> (${curProduct.barkod.length < 8 ? "eksik" : curProduct.barkod.length < 13 ? "8 ile 13 arasında" : "fazla"})`}.</div>
       <p class="pname">Barkod: ${esc(curProduct.barkod)}</p><div class="meta">Barkodu kontrol edip yeniden okutun ya da ürünü adıyla arayın. Kayıt eklenmedi.</div>`;
     return;
   }
   if (curProduct.unknown) {
     const prev = [...counts.values()].filter(r => !r.kart_kodu && r.barkod === curProduct.barkod).sort((a, b) => b.id - a.id);
     const last = lastAddedId && counts.get(lastAddedId);
-    c.innerHTML = `<div class="alertbox red"><b>⛔ SİSTEMDE OLMAYAN ÜRÜN</b><br>Bu barkod ürün listesinde yok.</div>
+    c.innerHTML = `<div class="alertbox red"><b>${SI("yasak")}SİSTEMDE OLMAYAN ÜRÜN</b><br>Bu barkod ürün listesinde yok.</div>
       <p class="pname">Barkod: ${esc(curProduct.barkod)}</p>
       <div class="meta">Bu barkoddan şimdiye kadar sayılan: <b>${fmt(prev.reduce((s, r) => s + Number(r.miktar), 0))}</b></div>
       ${lineTotal(lineKeyOf(null, curProduct.barkod), curLoc) > 0 ? lineBoxHtml(lineKeyOf(null, curProduct.barkod)) : `<p style="font-weight:600;margin:14px 0 6px">Sayıma eklensin mi?</p>
@@ -862,7 +905,7 @@ function renderLines() {
   const doFlash = flashOn();
   box.innerHTML = lines.slice(0, 300).map(g => { const p = g.kart ? byCode.get(g.kart) : null; const id = g.key;
     const locTxt = Object.entries(g.locs).filter(x => x[1]).map(([l, n]) => `${esc(shortLoc(l))}: ${fmt(n)}`).join(" · ");
-    return `<div class="line${p ? "" : " unk"}${hotLine === id ? " hot" : ""}" data-line="${esc(id)}"><div class="nm"><b>${esc(p ? p.ad : "⛔ Listede yok: " + g.barkod)}</b>
+    return `<div class="line${p ? "" : " unk"}${hotLine === id ? " hot" : ""}" data-line="${esc(id)}"><div class="nm"><b>${esc(p ? p.ad : "Listede yok: " + g.barkod)}</b>
       <div class="meta">${p ? esc(p.kart_kodu) + " · " : ""}${locTxt}</div></div><div class="tot"><span${doFlash && hotLine === id ? ' class="flash"' : ""}>${fmt(g.tot)}</span></div></div>
       ${editLine === id ? `<div class="lineEdit"><div class="meta">Lokasyon bazında adetleri düzeltin:</div>
         ${lokIds(Object.keys(g.locs).filter(k => g.locs[k])).map(id => `<div class="locedit"><span>${esc(id)}</span><input type="number" data-lin="${esc(id)}" value="${fmt(g.locs[id] || 0)}" inputmode="decimal" step="any"></div>`).join("")}
