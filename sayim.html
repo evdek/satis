@@ -146,6 +146,24 @@
   body.scanning #prodCard .lastbox { margin-top:6px; padding:8px; }
   .lastbox { background:#eef6f0; border:1px solid #cfe6d6; border-radius:10px; padding:10px; margin-top:12px; }
   .btn.bad-fill { background:#c62828; color:#fff; border-color:#c62828; font-weight:600; }
+  .sh { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .sh-ad { flex:1; min-width:0; }
+  .sh-ad b { display:block; font-size:19px; overflow-wrap:anywhere; margin:1px 0 3px; }
+  .sh-bos { color:var(--mut); margin-bottom:8px; }
+  .dtag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:20px; font-weight:600; }
+  .d-devam { background:#e6f4ea; color:#1e7b34; } .d-ara { background:#fff4e0; color:#8a4b00; } .d-bitti { background:#eceff3; color:#55606e; }
+  .sdot.ara { background:#e0a030; }
+  .btn.sm { padding:8px 12px; font-size:14px; }
+  .sh-act { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  .sh-act .btn { padding:12px 8px; }
+  #sessPick { border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:10px 0; margin-bottom:10px; }
+  .sp-yeni { display:flex; gap:8px; }
+  .sp-yeni input { flex:1; margin:0 !important; min-width:0; }
+  .sp-yeni .btn { flex:none; padding:0 18px; }
+  .sp-bas { font-size:12px; font-weight:700; color:var(--mut); margin:12px 0 2px; letter-spacing:.03em; }
+  .sp { display:flex; align-items:center; gap:8px; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:6px; font-size:15px; color:inherit; }
+  .sp .nm { flex:1; min-width:0; }
+  .sp .nm b { overflow-wrap:anywhere; }
   .warnbox { background:#fff4e0; color:var(--warn); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#222; color:#fff; padding:12px 18px; border-radius:10px; font-size:15px; opacity:0; transition:opacity .2s; z-index:20; max-width:90%; text-align:center; }
   .toast.show { opacity:.95; }
@@ -183,6 +201,7 @@ const SYI = {
   kilit: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   acik: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
   tik: '<path d="M20 6 9 17l-5-5"/>',
+  ara: '<path d="M9 5v14M15 5v14"/>',
   kutu: '<rect x="3" y="3" width="18" height="18" rx="3"/>',
   kututik: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>',
   uyari: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
@@ -209,10 +228,14 @@ document.addEventListener("DOMContentLoaded", () => {
     <div class="card" id="sessCard">
       <div id="sessMini"></div>
       <div id="sessFull">
-      <div class="meta" style="margin-bottom:4px">Sayım adı</div>
-      <input type="text" id="sessIn" list="sessList" placeholder="Örn. porland1" autocomplete="off" style="margin-bottom:10px;font-weight:600">
-      <datalist id="sessList"></datalist>
+      <div id="sessHead"></div>
       <div id="sessStatus"></div>
+      <div id="sessPick" class="hidden">
+        <div class="sp-bas" style="margin-top:0">YENİ SAYIM BAŞLAT</div>
+        <div class="sp-yeni"><input type="text" id="sessIn" placeholder="Sayım adı, örn. porland1" autocomplete="off" enterkeyhint="go"><button class="btn pri" id="sessBasla">Başla</button></div>
+        <div id="sessPickList"></div>
+      </div>
+      <datalist id="sessList"></datalist>
       <div class="locs" id="locBtns"></div>
       <div class="hidden"><a href="#" id="allSessToggle"></a></div>
       </div>
@@ -429,32 +452,64 @@ document.addEventListener("click", e => {
   e.stopPropagation(); e.preventDefault(); setErpMark(b.dataset.erp, b.dataset.erps, !erpMark(b.dataset.erp, b.dataset.erps));
 }, true);
 function fmtDate(t) { return t ? new Date(t).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""; }
+const isAra = ad => ((lists.get(ad) || {}).durum === "ara");
+const durumKod = ad => isClosed(ad) ? "bitti" : isAra(ad) ? "ara" : "devam";
+const DURUM_AD = { devam: "Devam ediyor", ara: "Ara verildi", bitti: "Bitti" };
+let pickAcik = false;
+function renderPick() {
+  const list = sessions().filter(a => a && a !== sess && !isClosed(a) && (lists.has(a) || sessStats(a).urun));
+  const satir = a => { const st = sessStats(a), k = kisiler(a), l = lists.get(a) || {}, ara = isAra(a);
+    return `<button class="sp" data-sp="${esc(a)}"><span class="sdot${ara ? " ara" : ""}"></span><span class="nm"><b>${esc(a)}</b><br><span class="meta">${st.urun} ürün · ${fmt(st.adet)} adet${k.length ? " · " + k.map(esc).join(", ") : ""}${ara && l.kapanis ? ` · ara: ${fmtDate(l.kapanis)}${l.kapatan ? " (" + esc(l.kapatan) + ")" : ""}` : ""}</span></span><span class="meta">Devam ›</span></button>`; };
+  const devam = list.filter(a => !isAra(a)), ara = list.filter(isAra);
+  $("sessPickList").innerHTML = (devam.length ? `<div class="sp-bas">DEVAM EDEN SAYIMLAR</div>` + devam.map(satir).join("") : "")
+    + (ara.length ? `<div class="sp-bas">ARA VERİLEN SAYIMLAR</div>` + ara.map(satir).join("") : "")
+    + (!list.length ? `<div class="meta" style="margin-top:10px">Devam eden ya da ara verilen başka sayım yok. Bitmiş sayımlar Sayımlar sekmesinde.</div>` : `<div class="meta" style="margin-top:10px">Bitmiş sayımlar Sayımlar sekmesinde.</div>`);
+  $("sessPickList").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => sessSec(b.dataset.sp));
+}
 function renderSessStatus() {
   renderSessMini();
-  const box = $("sessStatus"); if (!sess) { box.innerHTML = ""; return; }
-  const l = lists.get(sess);
-  if (isClosed(sess)) {
-    box.innerHTML = `<div class="warnbox">${SI("kilit")} <b>${esc(sess)}</b> sayımı kapatıldı (${esc(l.kapatan || "")}, ${fmtDate(l.kapanis)}). Bu sayıma okutma ve düzeltme yapılamaz.
+  const h = $("sessHead"), box = $("sessStatus"), goster = pickAcik || !sess;
+  $("sessPick").classList.toggle("hidden", !goster);
+  if (goster) renderPick();
+  if (!sess) { h.innerHTML = `<div class="sh-bos">Sayım seçilmedi. Aşağıdan devam eden bir sayımı seçin ya da yeni sayım başlatın.</div>`; box.innerHTML = ""; return; }
+  const st = sessStats(sess), d = durumKod(sess), l = lists.get(sess);
+  h.innerHTML = `<div class="sh"><div class="sh-ad"><span class="meta">Şu anki sayım</span><b>${esc(sess)}</b><span class="dtag d-${d}">${DURUM_AD[d]}</span> <span class="meta">${st.urun} ürün · ${fmt(st.adet)} adet</span></div><button class="btn sm" id="sessDegis">${pickAcik ? "Vazgeç" : "Sayım değiştir"}</button></div>`;
+  $("sessDegis").onclick = () => { pickAcik = !pickAcik; renderSessStatus(); };
+  if (d === "bitti") {
+    box.innerHTML = `<div class="warnbox">${SI("kilit")} Bu sayım bitti (${esc(l.kapatan || "")}, ${fmtDate(l.kapanis)}). Okutma ve düzeltme yapılamaz.
       <button class="btn" style="width:100%;margin-top:8px" id="sessReopen">${SI("acik")}Sayımı tekrar aç</button></div>`;
     $("sessReopen").onclick = () => setSessState(sess, "acik");
   } else {
-    const st = sessStats(sess);
-    box.innerHTML = st.urun ? `<button class="btn ok" style="width:100%;margin-bottom:10px;padding:12px" id="sessClose">${SI("tik")}"${esc(sess)}" sayımını bitir ve kaydet</button>` : "";
-    if ($("sessClose")) $("sessClose").onclick = () => setSessState(sess, "kapali");
+    box.innerHTML = st.urun ? `<div class="sh-act"><button class="btn" id="sessAra">${SI("ara")}Ara ver</button><button class="btn ok" id="sessClose">${SI("tik")}Bitir ve kaydet</button></div>` : "";
+    if ($("sessClose")) { $("sessClose").onclick = () => setSessState(sess, "kapali"); $("sessAra").onclick = () => setSessState(sess, "ara"); }
   }
 }
-async function setSessState(ad, durum) {
+// Sayım seç / başlat: açık olan sayımdan çıkılırsa ona otomatik "ara verildi" yazılır
+async function sessSec(ad) {
+  ad = (ad || "").trim();
+  if (!ad) { toast("Sayım adı yazın (örn. porland1)", 2500); $("sessIn").focus(); return; }
+  const eski = sess, yeni = !lists.has(ad) && !sessStats(ad).urun;
+  if (eski && eski !== ad && !isClosed(eski) && !isAra(eski) && sessStats(eski).urun) await setSessState(eski, "ara", true);
+  sess = ad; localStorage.setItem("sess", ad); $("sessIn").value = ""; pickAcik = false;
+  document.body.classList.remove("showSess");
+  if (isAra(ad)) await setSessState(ad, "acik", true);
+  editLine = null; curProduct = null; renderProduct(); renderSessions(); renderLines();
+  toast(isClosed(ad) ? `"${ad}" bitmiş bir sayım; yalnız görüntülüyorsunuz` : yeni ? `Yeni sayım: ${ad}` : `Devam: ${ad}`, 2500);
+}
+async function setSessState(ad, durum, sessiz) {
   const st = sessStats(ad);
-  if (durum === "kapali" && !confirm(`"${ad}" sayımı kapatılsın mı?\n${st.urun} ürün satırı · ${fmt(st.adet)} adet\n\nKapanınca bu sayıma okutma yapılamaz. İstediğinizde "Tüm sayımlar"dan tekrar açabilirsiniz.`)) return;
+  if (durum === "kapali" && !confirm(`"${ad}" sayımı bitirilsin mi?\n${st.urun} ürün satırı · ${fmt(st.adet)} adet\n\nBitince bu sayıma okutma yapılamaz. İstediğinizde Sayımlar sekmesinden tekrar açabilirsiniz.`)) return;
   const row = { ad, durum, kapatan: me, kapanis: new Date().toISOString() };
   const { data, error } = await sb.from("sayim_listeleri").upsert(row).select().single();
   if (error) { toast("Kaydedilemedi: " + error.message, 4000); return; }
   lists.set(ad, data);
-  if (durum === "kapali") {
+  if (sessiz) { if (sess === ad) renderSessStatus(); return; }
+  if (durum === "kapali" || durum === "ara") {
     curProduct = null; renderProduct();
-    if (sess === ad) { sess = ""; localStorage.setItem("sess", ""); $("sessIn").value = ""; }
-    toast(`"${ad}" kapatıldı ve kaydedildi. Yeni sayım için ad yazın.`, 3500);
-  } else { sess = ad; localStorage.setItem("sess", ad); $("sessIn").value = ad; toast(`"${ad}" tekrar açıldı`); }
+    if (sess === ad) { sess = ""; localStorage.setItem("sess", ""); }
+    pickAcik = true; document.body.classList.add("showSess");
+    toast(durum === "ara" ? `"${ad}" ara verildi. Döndüğünüzde listeden seçip devam edin.` : `"${ad}" bitti ve kaydedildi.`, 3500);
+  } else { sess = ad; localStorage.setItem("sess", ad); pickAcik = false; toast(`"${ad}" tekrar açıldı`); }
   editLine = null; renderSessions(); renderLines();
 }
 let lFiltre = localStorage.getItem("sayim-lf") || "hepsi";
@@ -519,18 +574,20 @@ function renderAllSess() {
   let rows = list.map(ad => ({ ad, st: sessStats(ad), l: lists.get(ad), k: kisiler(ad) })).filter(x => x.st.urun || x.l);
   if (lFiltre === "ben") rows = rows.filter(x => me && (x.k.includes(me) || (x.l && x.l.kapatan === me)));
   if (q) rows = rows.filter(x => (x.ad + " " + x.k.join(" ")).toLocaleLowerCase("tr-TR").includes(q));
-  rows.sort((a, b) => (isClosed(a.ad) - isClosed(b.ad)) || a.ad.localeCompare(b.ad, "tr"));
-  $("lOzet").textContent = `${rows.length} sayım · ${rows.filter(x => !isClosed(x.ad)).length} açık`;
-  $("allSess").innerHTML = rows.length ? rows.map(x => `<div class="line" data-sess="${esc(x.ad)}"><div class="nm"><b>${isClosed(x.ad) ? SI("kilit") + " " : `<span class="sdot" title="Açık"></span>`}${esc(x.ad)}</b>
+  const SIRA = { devam: 0, ara: 1, bitti: 2 };
+  rows.sort((a, b) => (SIRA[durumKod(a.ad)] - SIRA[durumKod(b.ad)]) || a.ad.localeCompare(b.ad, "tr"));
+  const dsay = d => rows.filter(x => durumKod(x.ad) === d).length;
+  $("lOzet").textContent = `${rows.length} sayım · ${dsay("devam")} devam ediyor · ${dsay("ara")} ara verildi · ${dsay("bitti")} bitti`;
+  $("allSess").innerHTML = rows.length ? rows.map(x => `<div class="line" data-sess="${esc(x.ad)}"><div class="nm"><b>${isClosed(x.ad) ? SI("kilit") + " " : `<span class="sdot${isAra(x.ad) ? " ara" : ""}"></span>`}${esc(x.ad)}</b> <span class="dtag d-${durumKod(x.ad)}">${DURUM_AD[durumKod(x.ad)]}</span>
     <div>${x.k.length ? x.k.map(n => `<span class="kisi">${esc(n)}</span>`).join("") : `<span class="meta">kayıt yok</span>`}</div>
-    <div class="meta">${x.st.urun} ürün · ${fmt(x.st.adet)} adet${isClosed(x.ad) ? ` · kapandı ${fmtDate(x.l.kapanis)} (${esc(x.l.kapatan || "")})` : " · açık"}</div>${yonetici ? `<div>${erpStatusHtml(x.ad, "kapaliyol")}${erpStatusHtml(x.ad, "depo")}</div>` : ""}</div>${yonetici ? `<button class="ibtn sil" data-delsess="${esc(x.ad)}" title="Sayımı sil" aria-label="Sayımı sil"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>` : ""}<div class="meta">Aç ›</div></div>
+    <div class="meta">${x.st.urun} ürün · ${fmt(x.st.adet)} adet${x.l && x.l.kapanis && durumKod(x.ad) !== "devam" ? ` · ${fmtDate(x.l.kapanis)} (${esc(x.l.kapatan || "")})` : ""}</div>${yonetici ? `<div>${erpStatusHtml(x.ad, "kapaliyol")}${erpStatusHtml(x.ad, "depo")}</div>` : ""}</div>${yonetici ? `<button class="ibtn sil" data-delsess="${esc(x.ad)}" title="Sayımı sil" aria-label="Sayımı sil"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>` : ""}<div class="meta">Aç ›</div></div>
     ${x.st.urun && (yonetici || (me && x.k.includes(me))) ? (() => { const n = okutulmayanSay(x.ad); return `<div class="fkac"><button class="btn sm ${farkAcik.has(x.ad) ? "act" : ""}" data-fk="${esc(x.ad)}">Sayılan ve sistem farkları</button><button class="btn sm ${n ? "warnb" : ""} ${okuAcik.has(x.ad) ? "act" : ""}" data-oku="${esc(x.ad)}">Okutulmayanlar${n ? ` (${n})` : ""}</button></div>${farkAcik.has(x.ad) ? sayimFarkHtml(x.ad) : okuAcik.has(x.ad) ? okutulmayanHtml(x.ad) : ""}`; })() : ""}`).join("")
     : `<p class="muted">${lFiltre === "ben" ? "Sizin kaydınızın olduğu sayım yok." : "Henüz sayım yok."}</p>`;
   $("allSess").querySelectorAll("[data-fk]").forEach(b => b.onclick = e => { e.stopPropagation(); const a = b.dataset.fk; okuAcik.delete(a); farkAcik.has(a) ? farkAcik.delete(a) : farkAcik.add(a); renderAllSess(); });
   $("allSess").querySelectorAll("[data-oku]").forEach(b => b.onclick = e => { e.stopPropagation(); const a = b.dataset.oku; farkAcik.delete(a); okuAcik.has(a) ? okuAcik.delete(a) : okuAcik.add(a); renderAllSess(); });
   $("allSess").querySelectorAll("[data-fkd]").forEach(b => b.onclick = e => { e.stopPropagation(); farkYalniz = !farkYalniz; renderAllSess(); });
   $("allSess").querySelectorAll("[data-delsess]").forEach(b => b.onclick = e => { e.stopPropagation(); deleteSess(b.dataset.delsess); });
-  $("allSess").querySelectorAll("[data-sess]").forEach(d => d.onclick = () => { sess = d.dataset.sess; localStorage.setItem("sess", sess); $("sessIn").value = sess; editLine = null; curProduct = null; renderProduct(); renderSessions(); renderLines(); showTab("say"); toast(isClosed(sess) ? `"${sess}" kapalı; listeyi görüntülüyorsunuz` : `Sayım: ${sess}`); });
+  $("allSess").querySelectorAll("[data-sess]").forEach(d => d.onclick = async () => { await sessSec(d.dataset.sess); showTab("say"); });
 }
 document.querySelectorAll("[data-lf]").forEach(b => b.onclick = () => { lFiltre = b.dataset.lf; localStorage.setItem("sayim-lf", lFiltre); renderAllSess(); });
 $("lAra").addEventListener("input", () => renderAllSess());
@@ -542,14 +599,14 @@ async function deleteSess(ad) {
   await sb.from("sayim_listeleri").delete().eq("ad", ad);
   for (const [id, r] of [...counts]) if (r.sayim_adi === ad) counts.delete(id);
   lists.delete(ad);
-  if (sess === ad) { sess = ""; localStorage.setItem("sess", ""); $("sessIn").value = ""; }
+  if (sess === ad) { sess = ""; localStorage.setItem("sess", ""); }
   editLine = null; curProduct = null; renderProduct(); renderSessions(); renderLines(); if (currentTab === "liste") renderAllSess(); renderSessStatus();
   toast(`"${ad}" sayımı silindi`);
 }
 $("allSessToggle").onclick = e => { e.preventDefault(); showTab("liste"); };
-$("sessIn").value = sess;
-$("sessIn").addEventListener("change", e => { sess = e.target.value.trim(); e.target.value = sess; localStorage.setItem("sess", sess); editLine = null; renderSessions(); renderLines(); renderSessMini(); if (sess && isClosed(sess)) toast(`"${sess}" kapalı bir sayım`, 3000); else if (sess) toast("Sayım adı: " + sess); });
-function needSess() { if (sess && isClosed(sess)) { toast(`"${sess}" sayımı kapalı. Tekrar açın ya da yeni bir sayım adı yazın.`, 3500); beep("err"); return true; } if (sess) return false; toast("Önce yukarıya sayım adı yazın (ör. porland1)", 3000); beep("err"); $("sessIn").focus(); return true; }
+$("sessBasla").onclick = () => sessSec($("sessIn").value);
+$("sessIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); sessSec(e.target.value); } });
+function needSess() { if (sess && isClosed(sess)) { toast(`"${sess}" sayımı bitti. Tekrar açın ya da başka sayım seçin.`, 3500); beep("err"); return true; } if (sess) return false; pickAcik = true; document.body.classList.add("showSess"); renderSessStatus(); toast("Önce bir sayım seçin ya da yeni sayım başlatın", 3000); beep("err"); window.scrollTo({ top: 0, behavior: "smooth" }); return true; }
 
 // ===== Veri yükleme =====
 async function fetchAll(table, cols, filter) {
@@ -740,7 +797,7 @@ async function stopCam() {
   const v = $("camVideo"); if (v) v.srcObject = null;
   $("camBtn").innerHTML = SI("kamera") + "Kamerayı aç"; document.body.classList.remove("scanning", "showSess");
 }
-function renderSessMini() { const m = $("sessMini"); if (m) m.innerHTML = `${SI("liste")} ${esc(sess || "Sayım adı yok")} · ${esc(curLoc)} <span class="meta" style="float:right">değiştir ▾</span>`; }
+function renderSessMini() { const m = $("sessMini"); if (m) m.innerHTML = `${SI("liste")} ${esc(sess || "Sayım seçilmedi")} · ${esc(curLoc)} <span class="meta" style="float:right">sayım değiştir ▾</span>`; }
 $("sessMini").onclick = () => document.body.classList.toggle("showSess");
 function scrollToCam() { const c = $("camCard"); const y = c.getBoundingClientRect().top + window.scrollY - 100; window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); }
 $("camBtn").onclick = () => camOn ? stopCam() : startCam();
@@ -871,6 +928,7 @@ async function setLineTotal(key, loc, ses, n) {
                   lokasyon: loc, miktar: n, sayan: me, sayim_adi: ses };
     const { data, error } = await sb.from("sayimlar").insert(row).select().single();
     if (error) { toast("Kaydedilemedi: " + error.message, 4000); return false; }
+    if (isAra(ses)) setSessState(ses, "acik", true);
     newRow = data;
   }
   if (rows.length) {
@@ -965,6 +1023,7 @@ async function addCount(n, remember) {
   const { data, error } = await sb.from("sayimlar").insert(row).select().single();
   saving = false;
   if (error) { toast("Kaydedilemedi: " + error.message, 4000); beep("err"); return; }
+  if (isAra(sess)) setSessState(sess, "acik", true);
   counts.set(data.id, data); pendingUnknown = null;
   if (remember) lastAddedId = data.id;
   hotLine = rowKey(data); editLine = null; flashUntil = Date.now() + 450; if (camOn) renderSessMini();
