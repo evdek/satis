@@ -3031,12 +3031,12 @@ async function tyBaslat(file,rows,c,devam){
     const U=new Map(urunler.map(u=>[u.kart_kodu,u])),F=new Map(fiyatlar.map(f=>[f.kart_kodu,f]));
     const yak=(a,b)=>(a==null&&b==null)||(a!=null&&b!=null&&Math.abs(+a-+b)<0.005);
     const now=nowIso(),plan={};
-    if(veri.fiyat.size){const deg=[];let yok=0;
-      for(const [kod,o] of veri.fiyat){let s=o.s,i=o.i;if(!(s>0)) s=i;if(!(s>0)){yok++;continue;}if(!(i>0)||i>=s) i=null;
-        const e=F.get(kod),k=o.k!=null?o.k:(e?+e.kdv_orani:20);
+    if(veri.fiyat.size){const deg=[];let yok=0;const indVar=[...veri.fiyat.values()].some(o=>o.i!=null);
+      for(const [kod,o] of veri.fiyat){const e=F.get(kod);let s=o.s,i=indVar?o.i:(e&&e.indirimli_fiyat!=null?+e.indirimli_fiyat:null);if(!(s>0)) s=o.i;if(!(s>0)){yok++;continue;}if(!(i>0)||i>=s) i=null;
+        const k=o.k!=null?o.k:(e?+e.kdv_orani:20);
         if(e&&yak(e.satis_fiyati,s)&&yak(e.indirimli_fiyat,i)&&yak(e.kdv_orani,k)) continue;
         deg.push({kart_kodu:kod,satis_fiyati:s,indirimli_fiyat:i,kdv_orani:k,guncelleme:now});}
-      plan.fiyat={deg,toplam:veri.fiyat.size,yok,yeni:deg.filter(d=>!F.has(d.kart_kodu)).length,diger:veri.digerFiyat};}
+      plan.fiyat={deg,indVar,toplam:veri.fiyat.size,yok,yeni:deg.filter(d=>!F.has(d.kart_kodu)).length,diger:veri.digerFiyat};}
     if(veri.urun.size){const deg=[];
       for(const [kod,o] of veri.urun){const e=U.get(kod);
         const y={kart_kodu:kod,barkod:o.barkod||(e&&e.barkod)||null,ad:o.ad||(e&&e.ad)||kod,marka:o.marka||(e&&e.marka)||null,birim:o.birim||(e&&e.birim)||'Adet',
@@ -3059,7 +3059,7 @@ async function tyBaslat(file,rows,c,devam){
 }
 function tyCiz(){
   const {file,plan,c}=TY,box=$('#mbox'),n=x=>nf0.format(x);let h=`<h2 style="margin:0 0 4px">${TY_DEVAM?'1/2 · ':''}Satış ve Stok Sayım'a gönder</h2><div class="small mut" style="margin-bottom:12px">${esc(file.name)}${TY_DEVAM?' · ardından Stok Takip için satış miktarları açılacak':''}</div>`;
-  if(plan.fiyat){const p=plan.fiyat;h+=`<div class="al ${p.deg.length?'i':'ok'}"><b>Fiyatlar (ERP12 fiyat listesi)</b>${n(p.toplam)} ürünün fiyatı okundu. <b>${n(p.deg.length)}</b> ürünün fiyatı değişecek${p.yeni?` (${n(p.yeni)} ürüne ilk kez fiyat gelecek)`:''}.${p.yok?` ${n(p.yok)} üründe fiyat yok ya da 0, atlandı.`:''}${p.diger?` Diğer fiyat türleri (${n(p.diger)} satır) alınmadı.`:''}</div>`;}
+  if(plan.fiyat){const p=plan.fiyat;h+=`<div class="al ${p.deg.length?'i':'ok'}"><b>Fiyatlar (ERP12 fiyat listesi)</b>${n(p.toplam)} ürünün fiyatı okundu. <b>${n(p.deg.length)}</b> ürünün fiyatı değişecek${p.yeni?` (${n(p.yeni)} ürüne ilk kez fiyat gelecek)`:''}.${p.yok?` ${n(p.yok)} üründe fiyat yok ya da 0, atlandı.`:''}${p.diger?` Diğer fiyat türleri (${n(p.diger)} satır) alınmadı.`:''}</div>${p.indVar?'':`<div class="al w"><b>Dosyada İNDİRİMLİ FİYAT yok</b>Yalnız satış fiyatları güncellenecek, indirimli fiyatlar olduğu gibi kalacak. ERP12'de Fiyat adı süzgecinde SATIŞ FİYAT ile İNDİRİMLİ FİYAT'ı birlikte seçin.</div>`}`;}
   if(plan.urun){const p=plan.urun;h+=`<div class="al ${p.deg.length?'i':'ok'}"><b>Ürün kartları (ad, barkod, marka, birim)</b>${n(p.toplam)} ürün okundu. <b>${n(p.yeni)}</b> yeni ürün eklenecek, ${n(p.deg.length-p.yeni)} üründe ad/barkod güncellenecek.${plan.stok?' Adetler aşağıdaki stok bölümüne göre yazılır.':' Stok adetlerine dokunulmaz.'}</div>`;}
   if(plan.stok){const p=plan.stok,yer=[p.varM&&'mağaza',p.varD&&'depo'].filter(Boolean).join(' ve ');
     const bil=Object.entries(p.lok).filter(([,v])=>v==='?').map(([k])=>k);
@@ -3112,7 +3112,7 @@ function tyKartHTML(){
   const st=t=>{const r=Object.values(DB.reports).filter(x=>x.type===t).sort((a,b)=>b.uploadedAt.localeCompare(a.uploadedAt))[0];return r?r.uploadedAt:null;};
   const s=tyDurum.son,sat=(k)=>s[k]?s[k].zaman:null;
   const satirlar=[
-    ['gunluk','Fiyat listesi','Kart kodu, Fiyat adı (Satış / İndirimli), Fiyat sütunlu liste › Export to › Excel','Satış fiyatları (satış + indirimli)',sat('fiyat'),true],
+    ['gunluk','Fiyat listesi','Raporlar › Stok Raporları › Fiyat Listeleri › Fiyat listesi; Fiyat adı: SATIŞ FİYAT + İNDİRİMLİ FİYAT, Aktif mi: Evet','Satış fiyatları (satış + indirimli)',sat('fiyat'),true],
     ['gunluk','Miktarsal satış ve envanter raporu','Raporlar › Stok Durum Raporları, 01.08.2025 – bugün (bitiş bugün)','Satış ve Stok Sayım: mağaza / depo adetleri; Stok Takip: satış hızı',sat('stok'),true],
     ['gunluk','Gündür satılmayan stoklar','Raporlar › Stok Durum Raporları › Gün=0, Stok durumu=Tümü','Stok Takip (yaş, sermaye) + kampanyalar Satış\'a',st('stok'),false],
     ['haftalik','Stok genel hareketleri detayı','Raporlar › Stok Hareket Raporları, 01.08.2025 – bugün','Stok Takip: parti yaşı, FIFO',st('hareket'),false],
