@@ -657,7 +657,12 @@ async function startImport(file,type){
   const buf=await file.arrayBuffer();const d0=decode(buf);enc=d0.enc;const text=d0.text;
   delim=detectDelim(text);rows=parseCSV(text,delim);}
   if(!rows.length){toast('Dosya boş görünüyor.','err');IMP={};closeModal();return;}
-  {const c=tyTani(rows);if(c){tyBaslat(file,rows,c);return;}}
+  {const dt0=detectType(rows),c=tyTani(rows,dt0);
+   // Miktarsal satış ve envanter raporu hem Satış'a (mağaza/depo adedi) hem Stok Takip'e (satış hızı) gider
+   if(c){tyBaslat(file,rows,c,dt0==='donemSatis'?()=>startImportRows(file,type,rows,enc,delim):null);return;}}
+  return startImportRows(file,type,rows,enc,delim);
+}
+function startImportRows(file,type,rows,enc,delim){
   {const dt=detectType(rows);
    if(dt==='prim'){toast(`"${file.name}" bir Personel Stok Satış raporu: prim uygulamasına yüklenir (Veri girişi › Rapordan doldur).`,'err');IMP={};closeModal();return;}
    if(type==='auto'||!type) type=dt||'stok';
@@ -2939,8 +2944,8 @@ const tyIdx=(H,...a)=>{for(const x of a){const i=H.indexOf(x);if(i>=0) return i;
 const tyMagazaAd=h=>/kapaliyol|magaza/.test(h);
 const tyDepoAd=h=>/depo/.test(h)&&!/adi$|kodu$|^depoadi|^depokodu/.test(h);
 /* Satış'a gidecek bir ERP12 dosyası mı? Başlık satırını ve hangi bilgileri taşıdığını bulur. */
-function tyTani(rows){
-  if(['stok','hareket','donemSatis','prim'].includes(detectType(rows))) return null;   // Stok Takip'in kendi raporları
+function tyTani(rows,dt){
+  if(['stok','hareket','prim'].includes(dt)) return null;   // Stok Takip'in kendi raporları
   for(let i=0;i<Math.min(rows.length,30);i++){
     const H=(rows[i]||[]).map(tyH);
     const kod=tyIdx(H,'kartkodu','stokkodu','stokkartkodu');if(kod<0) continue;
@@ -2955,7 +2960,9 @@ function tyTani(rows){
     // Depo bazlı stok: (a) her lokasyon ayrı sütunda, (b) her satırda lokasyon adı + miktar
     c.mag=H.findIndex(tyMagazaAd);c.dep=H.findIndex(tyDepoAd);
     c.lok=tyIdx(H,'lokasyon','lokasyonadi','depoadi','ambar','ambaradi','depo');
-    c.mik=tyIdx(H,'eldekistok','mevcut','miktar','stokmiktari','kalan','bakiye','kalanmiktar');
+    c.mik=tyIdx(H,'kalansonraki','eldekistok','mevcut','miktar','stokmiktari','kalan','bakiye','kalanmiktar');
+    c.envanter=H.includes('kalansonraki');
+    if(dt==='donemSatis'&&!(c.lok>=0&&c.mik>=0)) return null;
     if(c.mag>=0||(c.dep>=0&&c.dep!==c.lok)) {c.genis=true;c.turler.push('stok');}
     else if(c.lok>=0&&c.mik>=0&&c.fiyatAdi<0){c.uzun=true;c.turler.push('stok');}
     return c.turler.length?c:null;
@@ -3010,14 +3017,16 @@ async function tyYaz(tablo,satir,t,ilerle){
     await tySb(`${tablo}?on_conflict=kart_kodu`,t,{method:'POST',bos:true,headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(satir.slice(i,i+500))});}
 }
 let TY=null;
-async function tyBaslat(file,rows,c){
-  IMP={ty:true};const box=$('#mbox');
+let TY_DEVAM=null;
+function tyBitir(){const d=TY_DEVAM;TY_DEVAM=null;TY=null;if(d){IMP=null;d();}else closeModal();}
+async function tyBaslat(file,rows,c,devam){
+  IMP={ty:true};TY_DEVAM=devam||null;const box=$('#mbox');
   box.innerHTML=`<h2 style="margin:0 0 6px">${esc(file.name)}</h2><p class="mut">Satış uygulamasındaki ürünler ve fiyatlarla karşılaştırılıyor…</p>`;
   $('#modal').classList.add('on');
   try{
-    const t=await tyToken(true);if(!t){toast('Satış uygulamasına yönetici girişi yapılmadan Satış\'a gönderilemez.','err');closeModal();return;}
+    const t=await tyToken(true);if(!t){toast('Satış uygulamasına yönetici girişi yapılmadan Satış\'a gönderilemez.','err');tyBitir();return;}
     const veri=tyOku(rows,c);
-    if(veri.bozuk>veri.urun.size*0.05){box.innerHTML=`<div class="al e"><b>Türkçe karakterler okunamadı</b>Dosyayı ERP12'de sağ tık › Export to › <b>Excel</b> ile alıp yeniden bırakın (CSV Türkçe karakterleri bozuyor). Hiçbir şey gönderilmedi.</div><div class="row" style="justify-content:flex-end"><button class="b" id="tyKapat">Kapat</button></div>`;$('#tyKapat').onclick=closeModal;return;}
+    if(veri.bozuk>veri.urun.size*0.05){box.innerHTML=`<div class="al e"><b>Türkçe karakterler okunamadı</b>Dosyayı ERP12'de sağ tık › Export to › <b>Excel</b> ile alıp yeniden bırakın (CSV Türkçe karakterleri bozuyor). Hiçbir şey gönderilmedi.</div><div class="row" style="justify-content:flex-end"><button class="b" id="tyKapat">Kapat</button></div>`;$('#tyKapat').onclick=tyBitir;return;}
     const [urunler,fiyatlar]=await Promise.all([tyHepsi('urunler','kart_kodu,barkod,ad,marka,birim,sistem_kapaliyol,sistem_depo',null),veri.fiyat.size?tyHepsi('fiyatlar','kart_kodu,satis_fiyati,indirimli_fiyat,kdv_orani',t):[]]);
     const U=new Map(urunler.map(u=>[u.kart_kodu,u])),F=new Map(fiyatlar.map(f=>[f.kart_kodu,f]));
     const yak=(a,b)=>(a==null&&b==null)||(a!=null&&b!=null&&Math.abs(+a-+b)<0.005);
@@ -3041,23 +3050,28 @@ async function tyBaslat(file,rows,c){
         deg.push({kart_kodu:kod,barkod:e.barkod,ad:e.ad,marka:e.marka,birim:e.birim,sistem_kapaliyol:m,sistem_depo:d});}
       const disari=urunler.filter(u=>!listede.has(u.kart_kodu)&&((varM&&Number(u.sistem_kapaliyol))||(varD&&Number(u.sistem_depo))));
       plan.stok={deg,toplam:veri.stok.size,yok,varM,varD,disari,sifirla:listede.size>=urunler.length*0.3,lok:veri.lokAdlari};}
-    TY={file,plan,t};tyCiz();
-  }catch(e){console.error(e);box.innerHTML=`<div class="al e"><b>Okunamadı</b>${esc(e.message)}</div><div class="row" style="justify-content:flex-end"><button class="b" id="tyKapat">Kapat</button></div>`;$('#tyKapat').onclick=closeModal;}
+    // yeni eklenecek ürünlerin adedi de aynı dosyadaysa birlikte yazılır
+    if(plan.urun&&plan.stok){const S=veri.stok,ayni=new Set();for(const y of plan.urun.deg){const o=S.get(y.kart_kodu);if(!o) continue;
+      if(plan.stok.varM) y.sistem_kapaliyol=o.m||0;if(plan.stok.varD) y.sistem_depo=o.d||0;if(U.has(y.kart_kodu)) ayni.add(y.kart_kodu);else plan.stok.yok--;}
+      plan.stok.deg=plan.stok.deg.filter(d=>!ayni.has(d.kart_kodu));plan.stok.ekUrun=ayni.size;}
+    TY={file,plan,t,c};tyCiz();
+  }catch(e){console.error(e);box.innerHTML=`<div class="al e"><b>Okunamadı</b>${esc(e.message)}</div><div class="row" style="justify-content:flex-end"><button class="b" id="tyKapat">Kapat</button></div>`;$('#tyKapat').onclick=tyBitir;}
 }
 function tyCiz(){
-  const {file,plan}=TY,box=$('#mbox'),n=x=>nf0.format(x);let h=`<h2 style="margin:0 0 4px">Satış ve Stok Sayım'a gönder</h2><div class="small mut" style="margin-bottom:12px">${esc(file.name)}</div>`;
+  const {file,plan,c}=TY,box=$('#mbox'),n=x=>nf0.format(x);let h=`<h2 style="margin:0 0 4px">${TY_DEVAM?'1/2 · ':''}Satış ve Stok Sayım'a gönder</h2><div class="small mut" style="margin-bottom:12px">${esc(file.name)}${TY_DEVAM?' · ardından Stok Takip için satış miktarları açılacak':''}</div>`;
   if(plan.fiyat){const p=plan.fiyat;h+=`<div class="al ${p.deg.length?'i':'ok'}"><b>Fiyatlar (ERP12 fiyat listesi)</b>${n(p.toplam)} ürünün fiyatı okundu. <b>${n(p.deg.length)}</b> ürünün fiyatı değişecek${p.yeni?` (${n(p.yeni)} ürüne ilk kez fiyat gelecek)`:''}.${p.yok?` ${n(p.yok)} üründe fiyat yok ya da 0, atlandı.`:''}${p.diger?` Diğer fiyat türleri (${n(p.diger)} satır) alınmadı.`:''}</div>`;}
-  if(plan.urun){const p=plan.urun;h+=`<div class="al ${p.deg.length?'i':'ok'}"><b>Ürün kartları (ad, barkod, marka, birim)</b>${n(p.toplam)} ürün okundu. <b>${n(p.yeni)}</b> yeni ürün eklenecek, ${n(p.deg.length-p.yeni)} üründe ad/barkod güncellenecek. Stok adetlerine dokunulmaz.</div>`;}
+  if(plan.urun){const p=plan.urun;h+=`<div class="al ${p.deg.length?'i':'ok'}"><b>Ürün kartları (ad, barkod, marka, birim)</b>${n(p.toplam)} ürün okundu. <b>${n(p.yeni)}</b> yeni ürün eklenecek, ${n(p.deg.length-p.yeni)} üründe ad/barkod güncellenecek.${plan.stok?' Adetler aşağıdaki stok bölümüne göre yazılır.':' Stok adetlerine dokunulmaz.'}</div>`;}
   if(plan.stok){const p=plan.stok,yer=[p.varM&&'mağaza',p.varD&&'depo'].filter(Boolean).join(' ve ');
     const bil=Object.entries(p.lok).filter(([,v])=>v==='?').map(([k])=>k);
     h+=`<div class="al ${p.deg.length?'i':'ok'}"><b>Stok adetleri (${yer||'lokasyon bulunamadı'})</b>${n(p.toplam)} ürün okundu, <b>${n(p.deg.length)}</b> ürünün adedi değişecek.${p.yok?` ${n(p.yok)} ürün Satış'ın ürün listesinde yok (önce Stok kartları listesini bırakın).`:''}
-      ${bil.length?`<br>Tanınmayan lokasyon (alınmadı): ${esc(bil.join(', '))}`:''}
+      ${c.envanter?'<br>Adet = raporun <b>Kalan sonraki</b> sütunu: raporu alırken bitiş tarihi <b>bugün</b> olmalı.':''}
+      ${bil.length?`<br>Mağaza ya da depo sayılmayan lokasyonlar (alınmadı): ${esc(bil.join(', '))}`:''}
       ${p.disari.length?`<label style="display:flex;gap:8px;margin-top:8px"><input type="checkbox" id="tySifir" ${p.sifirla?'checked':''}> Raporda olmayan ${n(p.disari.length)} ürünün ${yer} stoğu 0 yapılsın (ERP12 stoğu 0 olanları rapora koymuyorsa işaretli kalsın)</label>`:''}</div>`;}
-  if(!plan.stok) h+=`<div class="al w"><b>Mağaza/depo adetleri bu dosyada yok</b>Satış'taki stok adetleri bu dosyayla değişmez. Adetler için depo bazlı stok raporunu da bırakın.</div>`;
+  if(!plan.stok) h+=`<div class="al w"><b>Mağaza/depo adetleri bu dosyada yok</b>Satış'taki stok adetleri bu dosyayla değişmez. Adetler için <b>Miktarsal satış ve envanter raporu</b>nu da bırakın.</div>`;
   h+=`<p class="small mut">Sunucuya yalnız stok kodu, fiyatlar, KDV oranı, ad/barkod/marka/birim ve adetler gider. Maliyet, alış, kâr gibi sütunlar okunmaz.</p>
    <div id="tyIlerle" class="small mut"></div>
-   <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="b" id="tyVaz">Vazgeç</button><button class="b p" id="tyGo">Gönder</button></div>`;
-  box.innerHTML=h;$('#tyVaz').onclick=()=>{TY=null;closeModal();};$('#tyGo').onclick=tyGonder;
+   <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="b" id="tyVaz">${TY_DEVAM?'Satış\'a gönderme, geç':'Vazgeç'}</button><button class="b p" id="tyGo">Gönder</button></div>`;
+  box.innerHTML=h;$('#tyVaz').onclick=tyBitir;$('#tyGo').onclick=tyGonder;
 }
 async function tyGonder(){
   const {file,plan,t}=TY,ilr=$('#tyIlerle'),btn=$('#tyGo');btn.disabled=true;$('#tyVaz').disabled=true;const ozet=[];
@@ -3070,7 +3084,7 @@ async function tyGonder(){
       if(p.disari.length&&$('#tySifir')&&$('#tySifir').checked) for(const u of p.disari) deg.push({kart_kodu:u.kart_kodu,barkod:u.barkod,ad:u.ad,marka:u.marka,birim:u.birim,sistem_kapaliyol:p.varM?0:Number(u.sistem_kapaliyol)||0,sistem_depo:p.varD?0:Number(u.sistem_depo)||0});
       await yaz('urunler',deg,'Stok adetleri',null);await kayit('stok',{satir:p.toplam,degisen:deg.length,magaza:p.varM,depo:p.varD});ozet.push(`${nf0.format(deg.length)} ürünün stoğu`);}
     lsSet('evdek-ty-son',JSON.stringify({...JSON.parse(lsGet('evdek-ty-son','{}')||'{}'),...Object.fromEntries(Object.keys(plan).map(k=>[k,nowIso()]))}));
-    TY=null;closeModal();toast('Satış ve Stok Sayım güncellendi: '+ozet.join(', ')+'.');tyDurumYukle(true);
+    toast('Satış ve Stok Sayım güncellendi: '+ozet.join(', ')+'.');tyDurumYukle(true);tyBitir();
   }catch(e){console.error(e);btn.disabled=false;$('#tyVaz').disabled=false;ilr.innerHTML=`<span style="color:var(--err)">Gönderilemedi: ${esc(e.message)}. Yarıda kalan kısım için dosyayı yeniden bırakabilirsiniz.</span>`;}
 }
 /* Eski .xls (ERP12 "Export to Excel") dosyaları: SheetJS ile okunur (yalnız gerektiğinde yüklenir). */
@@ -3099,11 +3113,10 @@ function tyKartHTML(){
   const s=tyDurum.son,sat=(k)=>s[k]?s[k].zaman:null;
   const satirlar=[
     ['gunluk','Fiyat listesi','Kart kodu, Fiyat adı (Satış / İndirimli), Fiyat sütunlu liste › Export to › Excel','Satış fiyatları (satış + indirimli)',sat('fiyat'),true],
-    ['gunluk','Depo bazlı stok','ERP12 raporu belirleniyor','Satış ve Stok Sayım: mağaza / depo adetleri',sat('stok'),true],
+    ['gunluk','Miktarsal satış ve envanter raporu','Raporlar › Stok Durum Raporları, 01.08.2025 – bugün (bitiş bugün)','Satış ve Stok Sayım: mağaza / depo adetleri; Stok Takip: satış hızı',sat('stok'),true],
     ['gunluk','Gündür satılmayan stoklar','Raporlar › Stok Durum Raporları › Gün=0, Stok durumu=Tümü','Stok Takip (yaş, sermaye) + kampanyalar Satış\'a',st('stok'),false],
-    ['haftalik','Miktarsal satış ve envanter','01.08.2025 – bugün','Stok Takip: satış hızı',st('donemSatis'),false],
     ['haftalik','Stok genel hareketleri detayı','Raporlar › Stok Hareket Raporları, 01.08.2025 – bugün','Stok Takip: parti yaşı, FIFO',st('hareket'),false],
-    ['yeni','Stok kartları listesi','Stok › Stok kartları › sağ tık › Export to › Excel','Yeni ürünler ve barkodlar (Satış, Stok Sayım)',sat('urun'),true]];
+    ['yeni','Stok kartları listesi','Stok › Stok kartları › sağ tık › Export to › Excel','Hareketi olmayan yeni ürünler ve barkodlar (Satış, Stok Sayım)',sat('urun'),true]];
   const ad={gunluk:'Her gün',haftalik:'Haftada bir',yeni:'Yeni ürün gelince'};
   let h=`<h2>Günlük güncelleme: tek yükleme yeri</h2>
    <p class="small mut" style="margin-top:0">ERP12'den aldığınız dosyaların hepsini aynı anda buraya bırakın. Uygulama her dosyanın ne olduğunu kendisi bulur: fiyat ve stoklar Satış ile Stok Sayım'a, diğerleri Stok Takip'e gider.</p>
