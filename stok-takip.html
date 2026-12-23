@@ -1795,22 +1795,40 @@ function satisOtoImza(){if(!R||R.empty) return '';const pk=satisKampanyaPaketi()
 function satisOtoMetin(){const o=satisOto;
   if(o.calis) return 'Satış uygulaması: '+(o.durum||'gönderiliyor…');
   if(o.hata) return '<span style="color:var(--err)">Satış uygulamasına gönderilemedi: '+esc(o.hata)+'</span>';
+  if(o.son&&o.uyari) return 'Satış uygulaması: '+o.son.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' gönderildi ('+esc(o.durum)+'). <span style="color:var(--warn)">'+esc(o.uyari)+'</span>';
   if(o.son) return 'Satış uygulaması: fiyatlar ve kampanyalar kendiliğinden gönderildi ('+o.son.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+(o.durum?' · '+esc(o.durum):'')+').';
   return 'Stok raporu yüklendiğinde ya da kampanya değiştiğinde fiyatlar ve kampanyalar satış uygulamasına kendiliğinden gider.';}
 function satisOtoGoster(){const el=$('#satisOtoDurum');if(el) el.innerHTML=satisOtoMetin();}
 function satisOtoSonra(){clearTimeout(satisOto.zam);satisOto.zam=setTimeout(()=>satisOtoGonder(false),8000);}
+/* Satış'ta bugün görünmeyecek kampanyalar: gönderilir ama tarihi/ürünü nedeniyle listede çıkmaz */
+function satisGorunmeyen(){const t=TODAY();return satisKampanyaPaketi().kampanyalar.map(c=>c.bit&&c.bit<t?`"${c.ad}" ${fdate(c.bit)} tarihinde bittiği için Satış'ta görünmez; bitiş tarihini uzatın.`:c.bas&&c.bas>t?`"${c.ad}" ${fdate(c.bas)} tarihinde başlayınca Satış'ta görünür.`:!c.urunler.length?`"${c.ad}" kampanyasında ürün yok.`:'').filter(Boolean).join(' ');}
 async function satisOtoGonder(elle){
-  if(satisOto.calis||!R||R.empty) return;
+  if(satisOto.calis) return;
+  if(!R||R.empty){if(elle) toast('Önce stok raporu yüklenmeli; bu tarayıcıda veri yok.','err');return;}
   const imza=satisOtoImza();if(!elle&&imza===lsGet('evdek-satis-oto-imza','')) return;
-  const t=await tyToken(!!elle);
-  if(!t){if(!elle){satisOto.hata='Bu tarayıcıda Satış uygulamasına yönetici girişi yok.';satisOtoGoster();tyKartGoster();}return;}
+  let t=null;
+  try{t=await tyToken(!!elle);}catch(e){satisOto.hata='Giriş yapılamadı, e-posta ya da şifre yanlış olabilir ('+e.message+').';satisOtoGoster();toast(satisOto.hata,'err');return;}
+  if(!t){if(!elle){satisOto.hata='Bu tarayıcıda Satış uygulamasına yönetici girişi yok. "Satış uygulamasına gönder" düğmesine basıp giriş yapın.';satisOtoGoster();tyKartGoster();}return;}
   satisOto.calis=true;satisOto.hata='';satisOto.durum='fiyatlar okunuyor…';satisOtoGoster();
   try{
-    const H={apikey:SATIS_SB_KEY,Authorization:'Bearer '+t};
+    let H={apikey:SATIS_SB_KEY,Authorization:'Bearer '+t};
+    // Önce kampanyalar gider: fiyat adımındaki bir sorun kampanyaları durdurmaz
+    satisOto.durum='kampanyalar gönderiliyor…';satisOtoGoster();
+    const gonder=async()=>{const r=await fetch(`${SATIS_SB_URL}/rest/v1/rpc/kampanyalari_yukle`,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({p:satisKampanyaPaketi()})});
+      return {ok:r.ok,st:r.status,j:await r.json().catch(()=>({}))};};
+    let k=await gonder();
+    if(!k.ok&&(k.st===401||/yönetici/.test(k.j.message||''))){
+      lsSet(SATIS_OTURUM,'null');
+      if(!elle) throw new Error('Bu tarayıcıdaki giriş yönetici değil ya da süresi dolmuş. "Satış uygulamasına gönder" düğmesine basıp yönetici hesabıyla girin.');
+      toast('Yönetici hesabıyla giriş yapın.');const t2=await satisToken();if(!t2) throw new Error('Yönetici girişi yapılmadı.');
+      H={...H,Authorization:'Bearer '+t2};k=await gonder();}
+    if(!k.ok) throw new Error(k.j.message||('kampanya yazılamadı '+k.st));
+    const j=k.j,deg=[];let fHata='';
+    try{
     const eski=new Map();
     for(let i=0;;i+=1000){const r=await fetch(`${SATIS_SB_URL}/rest/v1/fiyatlar?select=kart_kodu,satis_fiyati,indirimli_fiyat,guncelleme&order=kart_kodu&offset=${i}&limit=1000`,{headers:H});
       if(!r.ok) throw new Error('fiyatlar okunamadı ('+r.status+')');const j=await r.json();j.forEach(x=>eski.set(x.kart_kodu,x));if(j.length<1000) break;}
-    const yak=(a,b)=>a!=null&&b!=null&&Math.abs(+a-+b)<0.005,now=new Date().toISOString(),deg=[];
+    const yak=(a,b)=>a!=null&&b!=null&&Math.abs(+a-+b)<0.005,now=new Date().toISOString();
     // ERP12 fiyat listesi stok raporundan yeni ya da aynı günse fiyatlar oradan gelir; stok raporu fiyatlara dokunmaz
     const fl=await fetch(`${SATIS_SB_URL}/rest/v1/aktarim_kayitlari?select=zaman&tur=eq.fiyat&order=zaman.desc&limit=1`,{headers:H}).then(r=>r.ok?r.json():[]).catch(()=>[]);
     const flTarih=fl[0]?isoOf(new Date(fl[0].zaman)):'';
@@ -1824,12 +1842,11 @@ async function satisOtoGonder(elle){
     for(let i=0;i<deg.length;i+=500){satisOto.durum=`fiyatlar gönderiliyor ${i}/${deg.length}…`;satisOtoGoster();
       const r=await fetch(`${SATIS_SB_URL}/rest/v1/fiyatlar?on_conflict=kart_kodu`,{method:'POST',headers:{...H,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(deg.slice(i,i+500))});
       if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||('fiyat yazılamadı '+r.status));}}
-    satisOto.durum='kampanyalar gönderiliyor…';satisOtoGoster();
-    const r=await fetch(`${SATIS_SB_URL}/rest/v1/rpc/kampanyalari_yukle`,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({p:satisKampanyaPaketi()})});
-    const j=await r.json().catch(()=>({}));if(!r.ok) throw new Error(j.message||('kampanya yazılamadı '+r.status));
-    lsSet('evdek-satis-oto-imza',imza);satisOto.son=new Date();
-    satisOto.durum=`${nf0.format(deg.length)} fiyat güncellendi, ${j.kampanya||0} kampanya / ${j.urun||0} ürün`;
-    if(elle) toast('Satış uygulamasına gönderildi: '+satisOto.durum+'.');
+    }catch(e){fHata=e.message;}
+    if(!fHata) lsSet('evdek-satis-oto-imza',imza);satisOto.son=new Date();
+    satisOto.uyari=[satisGorunmeyen(),fHata?'Fiyatlar güncellenemedi: '+fHata+'.':''].filter(Boolean).join(' ');
+    satisOto.durum=`${j.kampanya||0} kampanya / ${j.urun||0} ürün, ${fHata?0:nf0.format(deg.length)} fiyat güncellendi`;
+    if(elle) toast('Satış uygulamasına gönderildi: '+satisOto.durum+'.'+(satisOto.uyari?' '+satisOto.uyari:''),satisOto.uyari?'err':'');
   }catch(e){satisOto.hata=e.message;if(elle) toast('Satış uygulamasına gönderilemedi: '+e.message,'err');}
   finally{satisOto.calis=false;satisOtoGoster();tyKartGoster();}
 }
@@ -3024,10 +3041,10 @@ function tyOku(rows,c){
 }
 /* Oturum: Satış'taki yönetici girişi (aynı tarayıcı) ya da bu sayfadaki giriş. sor=true ise giriş penceresi açılır. */
 async function tyToken(sor){
-  try{return await blToken();}catch(e){}
   let o=null;try{o=JSON.parse(lsGet(SATIS_OTURUM,'null'));}catch(e){}
   if(o&&o.a&&o.e>Date.now()) return o.a;
   if(o&&o.r){try{return await satisAuth({refresh_token:o.r},'refresh_token');}catch(e){}}
+  try{return await blToken();}catch(e){}
   return sor?satisToken():null;
 }
 async function tySb(yol,t,opt={}){
