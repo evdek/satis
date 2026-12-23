@@ -250,6 +250,28 @@ button.p:hover{background:#1f1f1e}
  #toast{bottom:calc(14px + env(safe-area-inset-bottom))}
  .mbar{left:8px;bottom:calc(10px + env(safe-area-inset-bottom));background:#2b2b2a}
 }
+/* ===== Tablolar ekrana sığar, yatay kaydırma yok (sigdir) ===== */
+table.onz{table-layout:fixed}table.onz td,table.onz th{overflow-wrap:anywhere}
+table.sg1 th{white-space:normal;vertical-align:bottom!important}
+table.sg1 td,table.sg1 th{padding:6px}
+table.sg1 td.n,table.sg1 td[style*="nowrap"]{white-space:normal!important}
+table.sg1 .tag.uz{white-space:normal}
+table.sg1 .colq{min-width:0}
+table.sg1 td .b.sm{margin:0 0 3px}
+table.sg1 td.kAd{min-width:150px}
+table.sg1 .ek{font-size:12px;color:var(--mut);margin-top:2px}
+table.sg1 .ek .el{font-size:11px}
+table.sg1 th .ekb{margin-top:3px;font-weight:500}table.sg1 th .ekb.s:hover{color:var(--ink)}
+table.sg2,table.sg2 td,table.sg2 th{font-size:12px}
+table.sg2 td,table.sg2 th{padding:5px 4px}
+table.sg2 td{min-width:0!important}table.sg2 td.kAd{min-width:110px!important}
+table.sg3 td,table.sg3 th{overflow-wrap:anywhere}table.sg3 td.kAd{min-width:0!important}
+@media(max-width:760px){
+ main .tag{white-space:normal}
+ .mchips,#kSelBar .row{flex-wrap:wrap!important;overflow-x:visible}
+ table.mtab td{white-space:normal!important}table.mtab td:has(>button+button){grid-column:1/-1}
+ #campBar .row{min-width:0}#campBar .row>*{max-width:100%}#campBar button.b{white-space:normal;text-align:left}
+}
 </style>
 </head>
 <body>
@@ -310,8 +332,8 @@ const nf0=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:0});
 const nf1=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1});
 const nf2=new Intl.NumberFormat('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fin=v=>v!=null&&isFinite(v);
-const tl=v=>fin(v)?nf0.format(Math.round(v))+' ₺':'—';
-const tl2=v=>fin(v)?nf2.format(v)+' ₺':'—';
+const tl=v=>fin(v)?nf0.format(Math.round(v))+'\u00a0₺':'—';
+const tl2=v=>fin(v)?nf2.format(v)+'\u00a0₺':'—';
 const num=v=>fin(v)?nf1.format(v):'—';
 const pct=v=>fin(v)?'%'+nf1.format(v):'—';
 const fdate=d=>d?d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4):'—';
@@ -709,8 +731,8 @@ function renderImport(){
     <div class="small mut">${i!=null?esc(first[i]??''):''}</div>`;
   }
   html+=`</div><p class="small mut">* zorunlu alan. Sütunlar başlık adına göre otomatik seçildi; yanlışsa düzeltin. Seçiminiz bir sonraki yüklemede hatırlanır.</p>
-  <h3>Dosyanın ilk satırları</h3><div class="tw" style="max-height:220px"><table><tr>${headers.map((h,i)=>`<th>${colLetter(i)}: ${esc(h)}</th>`).join('')}</tr>
-  ${I.rows.slice(I.hdr+1,I.hdr+7).map(r=>'<tr>'+headers.map((h,i)=>`<td>${esc(r[i]??'')}</td>`).join('')+'</tr>').join('')}</table></div>
+  <h3>Dosyanın ilk satırları</h3><div class="tw" style="max-height:260px"><table class="mini onz"><tr><th>Sütun</th>${I.rows.slice(I.hdr+1,I.hdr+4).map((r,n)=>`<th>${n+1}. satır</th>`).join('')}</tr>
+  ${headers.map((h,i)=>`<tr><td><b>${colLetter(i)}</b> ${esc(h)}</td>${I.rows.slice(I.hdr+1,I.hdr+4).map(r=>`<td>${esc(r[i]??'')}</td>`).join('')}</tr>`).join('')}</table></div>
   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b" id="iCancel">Vazgeç</button><button class="b p" id="iNext">Kontrol et</button></div>`;
   box.innerHTML=html;
   $$('select[data-f]',box).forEach(s=>{const v=I.map[s.dataset.f];s.value=v==null?'':String(v);
@@ -1969,7 +1991,7 @@ function siteCalc(p){
   const disc=(1-sp/p.price)*100;
   return {price:sp,adjusted,blocked,net:net(sp),marj:net(sp)/sp*100,disc,currentNet:net(p.price),currentMarj:net(p.price)/p.price*100};
 }
-const fmtP=v=>v==null?'—':(Math.abs(v-Math.round(v))<0.005?nf0.format(Math.round(v)):nf2.format(v))+' ₺';
+const fmtP=v=>v==null?'—':(Math.abs(v-Math.round(v))<0.005?nf0.format(Math.round(v)):nf2.format(v))+'\u00a0₺';
 function campInfo(){const S=DB.settings.value;const parts=[];if(S.bitisTarihi) parts.push(`Kampanya ${fdate(S.bitisTarihi)} tarihine kadar geçerlidir.`);if(S.stokNotu) parts.push('Stoklarla sınırlıdır.');return parts;}
 function setBrand(patch){const c=curCamp();const m={kampanyaAdi:'ad',baslangicTarihi:'bas',bitisTarihi:'bit'};const cp={};
   for(const k of Object.keys(m)) if(k in patch){if(c) cp[m[k]]=k==='kampanyaAdi'?(patch[k]||c.ad):patch[k];delete patch[k];}
@@ -3145,6 +3167,56 @@ function tyKartGoster(){const el=$('#tyKart');if(!el) return;el.innerHTML=tyKart
   dr.ondrop=e=>{e.preventDefault();dr.classList.remove('on');const L=[...e.dataTransfer.files];if(L.length) queueImports(L,'auto');};
   if($('#tyGiris')) $('#tyGiris').onclick=async()=>{const t=await satisToken();if(t){tyDurum.hata='';tyDurumYukle(true);satisOtoGonder(true);}};
   if($('#tyOtoTekrar')) $('#tyOtoTekrar').onclick=()=>satisOtoGonder(true);}
+</script>
+<script>
+/* ============ Tabloları ekrana sığdır (bilgisayar / tablet): yatay kaydırma çubuğu çıkmaz ============
+   Sığmayan tabloda sırayla: başlıklar alt satıra iner; ilgili sütunlar birleşir (aşağıdaki SIG listesi);
+   yazı küçülür. Pencere genişleyince sütunlar geri açılır. Telefonda mTablo/kart görünümü geçerlidir. */
+const SIG=[
+ {v:['Ad','Bağlı sermaye','Kampanya önerisi'],b:[['Düzenleme','Kod',1],['Kategori','Ad'],['Marka','Ad'],['Grup','Ad'],['Erime (ay)','Aylık satış',1],['Birim maliyet','Fiyat',1],['Beklemenin maliyeti','Bağlı sermaye',1],['Aylık satış','Adet',1],['Kod','Ad']]},
+ {v:['Ad','İndirim %','Kampanyadan beri'],b:[['Kategori','Ad'],['Uyarı','Öneri'],['Kategori marjı','İndirimli marj',1],['Maliyet','Satış fiyatı',1],['İndirimin maliyeti','Beklemenin maliyeti',1],['Fark','Beklemenin maliyeti',1],['Hareketsiz gün','Adet',1],['Kampanyadan beri','Adet'],['İndirimli marj','Site fiyatı',1],['Kod','Ad'],['Site fiyatı','Etiket fiyatı (mağaza)',1],['Satış fiyatı','Adet',1]]},
+ {v:['Skor','Yıllık devir hızı'],b:[['Pay','Bağlı sermaye',1],['Eksi stoklu ürün','Stoklu ürün',1],['Tükenmek üzere','Stoklu ürün',1],['Aylık ciro (tahmini)','Aylık satış (adet)',1],['Devir stoğu','Bağlı sermaye',1],['Risk / sermaye','Tasfiye + flaş payı',1]]},
+ {v:['ABC','Sipariş önerisi'],b:[['Kategori','Ad'],['Marka','Ad'],['Son tedarikçi','Son alış'],['Son satış','Aylık satış',1]]},
+ {v:['Başlangıç stoğu','Şimdiki stok'],b:[['Başlangıç','Durum'],['Başlangıç stoğu','Şimdiki stok',1],['Önceki aylık hız','Kampanyada aylık hız',1]]},
+ {v:['Kaynak','Son alış faturası'],b:[['Marka','Ad'],['Grup','Ad'],['Kaynak','Maliyet'],['Düzenleme','Kod',1]]},
+ {v:['Firma desteği','Kanal'],b:[['Kanal','Kampanya'],['Not','Kampanya'],['Durum','Dönem'],['Bağlı sermaye','Stoklu ürün',1]]}];
+const sgAd=th=>[...th.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join(' ').replace(/[▲▼]/g,'').replace(/\s+/g,' ').trim();
+function sgGenis(t){const k=t.parentElement,c=getComputedStyle(k);return k.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight);}
+function sgGeri(t){(t._sg||[]).reverse().forEach(f=>f());t._sg=[];t.classList.remove('sg1','sg2','sg3');}
+function sgBirles(t,kay,hed,etk){
+  const hr=t.rows[0],H=[...hr.cells],a=H.findIndex(x=>sgAd(x)===kay),b=H.findIndex(x=>sgAd(x)===hed);if(a<0||b<0) return;
+  [...t.rows].forEach(r=>{if(r.cells.length!==H.length) return;
+    const s=r.cells[a],h=r.cells[b],ust=r===hr,d=document.createElement('div');
+    const son=s.nextSibling,nod=[...s.childNodes];d.className=ust?'ekb':'ek';
+    if(ust&&s.onclick){d.classList.add('s');d.onclick=e=>{e.stopPropagation();s.onclick(e);};}
+    const dolu=ust||s.textContent.trim()||s.querySelector('input,button,img');
+    if(!ust&&etk){const l=document.createElement('span');l.className='el';l.textContent=kay.toLocaleLowerCase('tr-TR')+': ';d.append(l);}
+    if(!ust&&s.style.color) d.style.color=s.style.color;
+    nod.forEach(n=>d.append(n));if(dolu) h.append(d);s.remove();
+    t._sg.push(()=>{r.insertBefore(s,son);nod.forEach(n=>s.append(n));d.remove();});});
+}
+function sigdir(t){
+  if(t.classList.contains('bars')||t.classList.contains('mtab')||!t.rows.length||!t.parentElement) return;
+  const w=sgGenis(t);if(w<=0) return;const sig=()=>t.offsetWidth<=sgGenis(t)+1;
+  if(t._sgw===w&&sig()) return;
+  const od=document.activeElement,ic=od&&t.contains(od),kap=t.parentElement,st=kap.scrollTop;
+  sgGeri(t);t._sgw=w;
+  const bitir=()=>{if(ic&&document.activeElement!==od) od.focus({preventScroll:true});kap.scrollTop=st;};
+  if(sig()) return bitir();
+  const hs=[...t.rows[0].cells].map(sgAd),ai=hs.findIndex(x=>/^(Ad|Ürün)$/.test(x));
+  if(ai>=0) [...t.rows].forEach(r=>{if(r.cells.length===hs.length&&r.cells[ai].tagName==='TD') r.cells[ai].classList.add('kAd');});
+  t.querySelectorAll('.tag').forEach(x=>x.classList.toggle('uz',x.textContent.length>22));
+  t.classList.add('sg1');if(sig()) return bitir();
+  const k=SIG.find(x=>x.v.every(v=>hs.includes(v)));
+  if(k) for(const [a,b,e] of k.b){sgBirles(t,a,b,e);if(sig()) return bitir();}
+  t.classList.add('sg2');if(!sig()) t.classList.add('sg3');
+  bitir();
+}
+function sigdirHepsi(){if(DAR()) return;$$('main section.on table,#mbox table').forEach(t=>{try{sigdir(t);}catch(e){console.error(e);}});}
+['rVeri','rOzet','rUrun','rMarka','rTuk','rKamp','rSonuc','rEksi','rDuz','rUyari','rAyar'].forEach(n=>{const o=window[n];if(typeof o==='function') window[n]=function(){o.apply(this,arguments);sigdirHepsi();};});
+{const mo=new MutationObserver(()=>{sigdirHepsi();mo.takeRecords();});[$('main'),$('#mbox')].forEach(e=>mo.observe(e,{childList:true,subtree:true}));
+ new MutationObserver(sigdirHepsi).observe($('#modal'),{attributes:true,attributeFilter:['class']});
+ document.addEventListener('toggle',sigdirHepsi,true);let z;window.addEventListener('resize',()=>{clearTimeout(z);z=setTimeout(sigdirHepsi,120);});}
 </script>
 <script src="menu.js"></script>
 </body>
