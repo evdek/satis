@@ -1801,7 +1801,7 @@ function satisOtoMetin(){const o=satisOto;
 function satisOtoGoster(){const el=$('#satisOtoDurum');if(el) el.innerHTML=satisOtoMetin();}
 function satisOtoSonra(){clearTimeout(satisOto.zam);satisOto.zam=setTimeout(()=>satisOtoGonder(false),8000);}
 /* Satış'ta bugün görünmeyecek kampanyalar: gönderilir ama tarihi/ürünü nedeniyle listede çıkmaz */
-function satisGorunmeyen(){const t=TODAY();return satisKampanyaPaketi().kampanyalar.map(c=>c.bit&&c.bit<t?`"${c.ad}" ${fdate(c.bit)} tarihinde bittiği için Satış'ta görünmez; bitiş tarihini uzatın.`:c.bas&&c.bas>t?`"${c.ad}" ${fdate(c.bas)} tarihinde başlayınca Satış'ta görünür.`:!c.urunler.length?`"${c.ad}" kampanyasında ürün yok.`:'').filter(Boolean).join(' ');}
+function satisGorunmeyen(){const t=TODAY();return satisKampanyaPaketi().kampanyalar.map(c=>c.bit&&c.bit<t?`"${c.ad}" ${fdate(c.bit)} tarihinde bittiği için Satış'ta görünmez; bitiş tarihini uzatın.`:c.bas&&c.bas>t?`"${c.ad}" ${fdate(c.bas)} tarihinde başlıyor; o güne kadar Satış'ta "Yakında" olarak görünür, kampanya fiyatı uygulanmaz.`:!c.urunler.length?`"${c.ad}" kampanyasında ürün yok.`:'').filter(Boolean).join(' ');}
 async function satisOtoGonder(elle){
   if(satisOto.calis) return;
   if(!R||R.empty){if(elle) toast('Önce stok raporu yüklenmeli; bu tarayıcıda veri yok.','err');return;}
