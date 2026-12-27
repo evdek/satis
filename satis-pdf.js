@@ -147,7 +147,7 @@
     const kutu = $("sheet"), acik = () => benim === sira && kutu.isConnected;
     $("pdfK").onclick = sayfaKapat;
     try {
-      if (canliBek.size) await canliBitir(); // yazılmakta olan indirim/fiyat önce kaydedilsin
+      await canliBitir(); if (adetEksik()) { sayfaKapat(); return toast("Kaydedilmeyen adet var. Önce satırdaki \"Tekrar dene\"ye dokunun.", !0); } // yazılmakta olan indirim/fiyat önce kaydedilsin
       const [h, a, b] = await Promise.all([hazirla(), sb.from("siparisler").select("*").eq("id", id).maybeSingle(), sb.from("siparis_kalemleri").select("*").eq("siparis_id", id).order("id")]);
       if (a.error || b.error) throw a.error || b.error;
       if (!acik()) return;
