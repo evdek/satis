@@ -196,7 +196,6 @@ header.ev .dd .menu button:hover{background:#f4f4f4}
 thead th{background:var(--sage)}
 button.primary,.primary{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
 input[type=number],input[type=text],select{background:#fff;border-radius:10px}
-a.hb{text-decoration:none}a.hb[hidden]{display:none}
 #yetkisiz{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;z-index:95}
 #yetkisiz .kk{background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px 28px;max-width:380px}
 #yetkisiz h2{margin:0 0 6px}#yetkisiz p{color:var(--muted)}
@@ -206,7 +205,7 @@ a.hb{text-decoration:none}a.hb[hidden]{display:none}
 </style>
 </head>
 <body>
-<header class="ev noprint"><a class="hb" id="geriYon" href="./" hidden title="Satış › Yönetim">‹ Yönetim</a><h1><img alt="evdek" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJ4AAAAwBAMAAAASvd7WAAAAG1BMVEU3NzY3NzY3NzY3NzY3NzY3NzY3NzY3NzYAAACI2cd+AAAACXRSTlMA/9hIJGy0kADYr0XNAAAEZElEQVR42u2X228UVRzHP3NmplvA4PwW2sZ4ybQaDJqUQUJNSqOrWDSCZpEaL4G4XILxidaY+G/w4IsPxjXoGwmLik+GrAnwQmK2GrTxthuiRqWQCSq97M2HM2dmdrdEMcannqczv8v3nPP7/uZ7ZixuZTiHrLd7jGPB2uP8u2FLtte4V/zkQfHfjlW8VbxVvP8fz7nlzNzKCgTA5N2nGFxTuXny9hFv/mo5JTTH3p3dNHqye4koYkxERLLTwNjRIx3advQw4MyIiGSDWK+eFBEROdypV5khsIFdX+rn2afm2HR2biGF1/f5NzfgWBGA6w9fzlgLgHtFe79+sQJsrvWHAIxeXbegwL5osi/ABdpBAueGTMBDGo72pci83/hPB+nS1bBQMApMjYxMQt1nCcIkpAEl3Cow8LwHjWnNYQkGR0Z2AT91UjsB2CKSB9glkoUZGUhCZmQAtooMBnERgWGRIwCuiARJ/fbKIIAlcp+5CGQaK31FiPg4ItkgQhfJQkbMko+LbIzxHBEPFAWs77T7QziBQztv4DLg0YJndSe9pa3jcKeenc2n3ocW+KCcEusjSzNHm7pH3GfjWBWO4UZ81HUL11CmU9+jHjPyCn0VUAri6+4T2gEBrnkOsKDI2sQP2CEHUhQY9twSawC1g754P0sQcJqGaYAiz+gzG78H2BBf340Cf0TTCb0v5dFM6l/gYyyYjlevUcdN3kMPqNOXJFSwolkNp6zx9qTdbZoeUb124JZ5NL3eLBCkDecNXiZkN4BT1hVwtgCEKPDCjI7xKy3o2L8L+LXb5gG2AdjfRsV5oKZ34YTUAFo/xGecvX05VwacEnuK+OSL6Z4w7LlRQtsc17qZnloQxOVLv30rK18OoA/a0zfBa+Z5H+DBFPOpUet6LgPsBk6g+fC79bmmVwnTletBSJ0GTW0rwvEBlh+JOupXOL+unitjh+w/Dh7l7v2FAPVtUUIE9cSnFIrATPprMOpjkQIoES0SXuLJSJbHZEPP9+SMZBmWDYAqxx1Oqus/gi26BiF24lkGPksb9NhZROHTyoGqrEBJBRtC6nSn5wHX6EJSgFMwwTmtL25KIhLdrwduqDuhw18BmikBwfSgW6Ke5wyoFvzYjbcEYQOrZOZx+UKgkedMz4laQI0GqEaBVq63Y3/PmzezwHVjfjo6XyPfnTABnIMCoKSbMFCSFcO7EikYdo3eD6WDt4q+ODgoAygUtN7o/s+gHcueMtei83JUjTzL9/YeF4o0coqGD++8OtXhr3vEstfw4fIU2AdKkfcDuLZpX7pId5mVfRvmhxa5VF2X/ixgOARjuJKB6voXqnMw9ZW1AM3XKtyoXvsz8t8Rut9rml+aq9rQWnABqwPvt35zqUF7/BdozQF95/X3xsWhRbATvOainn3RrxSwtH0lzUp05Gx0NHezUaCfvY5oP86KSjx5qJvjgx0UPicicn8u+R+0Xx+OAyb3xXFvxtfJ34ydG++pnvwngX8BVV03Qjr96QwAAAAASUVORK5CYII="><span class="sep"></span>Prim Takip <small id="surum"></small></h1><button class="hb" data-act="yonetici" id="yonbtn">Yönetici girişi</button><div class="dd"><button class="hb" id="ddBtn" type="button" aria-label="Diğer işlemler">⋯</button><div class="menu" id="ddMenu" hidden><button data-act="export-json">Yedek al</button><button data-act="import">Yedeği yükle</button><button data-act="export-csv">Bilançoyu CSV indir</button></div></div>
+<header class="ev noprint"><h1><img alt="evdek" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJ4AAAAwBAMAAAASvd7WAAAAG1BMVEU3NzY3NzY3NzY3NzY3NzY3NzY3NzY3NzYAAACI2cd+AAAACXRSTlMA/9hIJGy0kADYr0XNAAAEZElEQVR42u2X228UVRzHP3NmplvA4PwW2sZ4ybQaDJqUQUJNSqOrWDSCZpEaL4G4XILxidaY+G/w4IsPxjXoGwmLik+GrAnwQmK2GrTxthuiRqWQCSq97M2HM2dmdrdEMcannqczv8v3nPP7/uZ7ZixuZTiHrLd7jGPB2uP8u2FLtte4V/zkQfHfjlW8VbxVvP8fz7nlzNzKCgTA5N2nGFxTuXny9hFv/mo5JTTH3p3dNHqye4koYkxERLLTwNjRIx3advQw4MyIiGSDWK+eFBEROdypV5khsIFdX+rn2afm2HR2biGF1/f5NzfgWBGA6w9fzlgLgHtFe79+sQJsrvWHAIxeXbegwL5osi/ABdpBAueGTMBDGo72pci83/hPB+nS1bBQMApMjYxMQt1nCcIkpAEl3Cow8LwHjWnNYQkGR0Z2AT91UjsB2CKSB9glkoUZGUhCZmQAtooMBnERgWGRIwCuiARJ/fbKIIAlcp+5CGQaK31FiPg4ItkgQhfJQkbMko+LbIzxHBEPFAWs77T7QziBQztv4DLg0YJndSe9pa3jcKeenc2n3ocW+KCcEusjSzNHm7pH3GfjWBWO4UZ81HUL11CmU9+jHjPyCn0VUAri6+4T2gEBrnkOsKDI2sQP2CEHUhQY9twSawC1g754P0sQcJqGaYAiz+gzG78H2BBf340Cf0TTCb0v5dFM6l/gYyyYjlevUcdN3kMPqNOXJFSwolkNp6zx9qTdbZoeUb124JZ5NL3eLBCkDecNXiZkN4BT1hVwtgCEKPDCjI7xKy3o2L8L+LXb5gG2AdjfRsV5oKZ34YTUAFo/xGecvX05VwacEnuK+OSL6Z4w7LlRQtsc17qZnloQxOVLv30rK18OoA/a0zfBa+Z5H+DBFPOpUet6LgPsBk6g+fC79bmmVwnTletBSJ0GTW0rwvEBlh+JOupXOL+unitjh+w/Dh7l7v2FAPVtUUIE9cSnFIrATPprMOpjkQIoES0SXuLJSJbHZEPP9+SMZBmWDYAqxx1Oqus/gi26BiF24lkGPksb9NhZROHTyoGqrEBJBRtC6nSn5wHX6EJSgFMwwTmtL25KIhLdrwduqDuhw18BmikBwfSgW6Ke5wyoFvzYjbcEYQOrZOZx+UKgkedMz4laQI0GqEaBVq63Y3/PmzezwHVjfjo6XyPfnTABnIMCoKSbMFCSFcO7EikYdo3eD6WDt4q+ODgoAygUtN7o/s+gHcueMtei83JUjTzL9/YeF4o0coqGD++8OtXhr3vEstfw4fIU2AdKkfcDuLZpX7pId5mVfRvmhxa5VF2X/ixgOARjuJKB6voXqnMw9ZW1AM3XKtyoXvsz8t8Rut9rml+aq9rQWnABqwPvt35zqUF7/BdozQF95/X3xsWhRbATvOainn3RrxSwtH0lzUp05Gx0NHezUaCfvY5oP86KSjx5qJvjgx0UPicicn8u+R+0Xx+OAyb3xXFvxtfJ34ydG++pnvwngX8BVV03Qjr96QwAAAAASUVORK5CYII="><span class="sep"></span>Prim Takip <small id="surum"></small></h1><button class="hb" data-act="yonetici" id="yonbtn">Yönetici girişi</button><div class="dd"><button class="hb" id="ddBtn" type="button" aria-label="Diğer işlemler">⋯</button><div class="menu" id="ddMenu" hidden><button data-act="export-json">Yedek al</button><button data-act="import">Yedeği yükle</button><button data-act="export-csv">Bilançoyu CSV indir</button></div></div>
       <input type="file" id="imp" accept=".json,application/json" hidden>
       <input type="file" id="marjdosya" accept=".csv,text/csv" hidden>
       <input type="file" id="aktardosya" accept=".csv,text/csv" multiple hidden>
@@ -1904,30 +1903,6 @@ const RAPOR_ALAN=/^months\.(\d+)\.(categories\.\d+\.ciro|personel\.\d+\.satis|ta
 
 /* ---------- ödenen primler: tüm ayların fiilen ödenenleri tek ekranda ---------- */
 const ESKI_ODENEN={ozel:{},toplam:{},sifir:[]};
-function fiiliEskiUygula(){
-  if(!confirm('Eski dosyanızdaki ödenen primler Ocak–Eylül aylarına yazılacak:\n• Ocak ve Şubat: kişi bazlı tutarlar\n• Haziran (30.588,53 ₺) ve Ağustos (25.511,63 ₺): dosyadaki toplam, kişilere o ayın hesaplanan paylarına orantılı\n• Mart, Nisan, Mayıs, Temmuz, Eylül: ödenmedi (0)\nHesaplanan ile fiilen ödenen arasındaki fark çalışanların devrine yazılır. Devam edilsin mi?'))return;
-  const R0=calcAllMonths(state.months);
-  for(let ay=1;ay<=9;ay++){
-    const m=state.months[ay],r=R0[ay];if(!m||!r)continue;
-    if(!m.fiili)m.fiili={};
-    const ids=r.kisiler.map(k=>k.id);
-    ids.forEach(id=>{m.fiili[id]=0;});
-    if(ESKI_ODENEN.ozel[ay]){
-      Object.keys(ESKI_ODENEN.ozel[ay]).forEach(id=>{if(ids.includes(id))m.fiili[id]=ESKI_ODENEN.ozel[ay][id];});
-    }else if(ESKI_ODENEN.toplam[ay]){
-      const T=ESKI_ODENEN.toplam[ay],pay=ids.map(id=>Math.max(0,r.kisiler.find(k=>k.id===id).toplam)),top=sum(pay);
-      if(top>0){
-        let toplanan=0;const v=ids.map((id,i)=>Math.round(T*pay[i]/top*100)/100);
-        v.forEach(x=>{toplanan+=x;});
-        const en=pay.indexOf(Math.max(...pay));v[en]=Math.round((v[en]+(T-toplanan))*100)/100;
-        ids.forEach((id,i)=>{m.fiili[id]=v[i];});
-      }
-    }
-  }
-  olay('Eski dosyadaki ödenen primler uygulandı (Ocak–Eylül)',0);
-  save();render();toast('Ödenen primler yazıldı.');
-}
-
 function vSabit(){
   const L=state.sabitDevir||[];if(!L.length)return '';
   const rows=L.map((x,i)=>`<tr><th>${esc(x.ad)}</th><td>${fmt(x.tutar)}</td><td class="l">${x.odendi?`<span class="tag good">Ödendi</span> ${esc(x.odemeTarihi||'')}`:'<span class="tag warn">Bekliyor</span>'}</td><td class="l">${esc(x.not||'')}</td><td><button class="ghost" data-act="sabit-ode" data-i="${i}">${x.odendi?'Ödenmedi yap':'Ödendi işaretle'}</button></td></tr>`).join('');
@@ -2008,7 +1983,7 @@ function render(){
   R=calcAllMonths(state.months);
   K={};Object.keys(R).forEach(i=>{K[i]=kontrol(+i,state.months[i],R[i],state.months[i-1]);});
   LOCK=!!(M()&&M().kilitli);
-  const ornekBand=(state.ornek&&!FS_OK)?'<p class="note bad noprint"><b>Kayıtlı verinizi bulamadım.</b> Uygulama başlangıç verileriyle (Ocak–Eylül, Ekim yok) açıldı. Verilerinizi geri getirmek için aşağıdaki <b>Veri dosyasını aç</b> düğmesini ya da sağ üstten <b>Yedeği yükle</b> düğmesini kullanın. Bu uyarı her açılışta çıkıyorsa, aşağıdaki "Kayıt durumu" satırını bana iletin.</p>':'';
+  const ornekBand=(state.ornek&&!FS_OK)?'<p class="note bad noprint"><b>Kayıtlı verinizi bulamadım.</b> Uygulama boş olarak açıldı. Verilerinizi geri getirmek için aşağıdaki <b>Veri dosyasını aç</b> düğmesini ya da sağ üstten <b>Yedeği yükle</b> düğmesini kullanın. Bu uyarı her açılışta çıkıyorsa, aşağıdaki "Kayıt durumu" satırını bana iletin.</p>':'';
   document.getElementById('warnbar').innerHTML=ornekBand+(storageOk?'':'<p class="note warn noprint">Tarayıcı verileri kaydetmeye izin vermiyor. Çalışmanızı kaybetmemek için düzenli olarak "Yedek al" düğmesini kullanın.</p>')+backupNote();
   document.getElementById('rail').innerHTML=AYLAR.map((a,i)=>{
     const mi=i+1,r=R[mi];
@@ -2052,7 +2027,7 @@ function guncelDurum(){
   else if(dosya.durum==='bagli')h=`<div class="dosya good"><span>✓ Değişiklikler <b>${esc(dosya.ad)}</b> dosyasına otomatik kaydediliyor${dosya.son?' · son kayıt '+saatStr(dosya.son):''}</span><button class="ghost" data-act="dosya-ac">Başka dosya aç</button></div>`;
   else if(dosya.durum==='catisma')h=`<div class="dosya bad"><span><b>Veri dosyası başka bir bilgisayarda (ya da başka bir pencerede) değişmiş.</b> Üzerine yazmamak için bu bilgisayardaki değişiklikler <b>dosyaya yazılmadı</b>. Önce güncel dosyayı yükleyin. Bu bilgisayarda girdiğiniz bir şey varsa önce <b>Yedek al</b> deyin.</span><span><button class="primary" data-act="dosya-ac">Güncel dosyayı yükle</button> <button class="ghost" data-act="dosya-zorla">Bu bilgisayarın verisiyle üzerine yaz</button></span></div>`;
   else if(dosya.durum==='izin')h=`<div class="dosya warn"><span><b>${esc(dosya.ad||'Veri dosyanız')}</b> bulundu. Kaldığınız yerden devam etmek için tıklayın.</span><span><button class="primary" data-act="dosya-baglan">Veri dosyasına bağlan</button> <button class="ghost" data-act="dosya-ac">Başka dosya aç</button></span></div>`;
-  else if(state.ornek)h=`<div class="dosya bad"><span><b>Verileriniz bu açılışta yüklenmedi.</b> Chrome kapanırken kendi kayıtlarını sildiği için uygulama başlangıç verileriyle (Ocak–Eylül) açıldı. Verileriniz <b>prim-verileri.json</b> dosyanızda güvende. Aşağıdaki düğmeye basıp o dosyayı seçin.${dosya.hata?' <span style="color:var(--bad)">'+esc(dosya.hata)+'</span>':''}</span><span><button class="primary" data-act="dosya-ac">Verilerimi aç (prim-verileri.json)</button></span></div>`;
+  else if(state.ornek)h=`<div class="dosya bad"><span><b>Verileriniz bu açılışta yüklenmedi.</b> Chrome kapanırken kendi kayıtlarını sildiği için uygulama boş açıldı. Verileriniz Drive › Evdek Prim'deki veri dosyanızda güvende (2027: <b>prim-2027.json</b>). Aşağıdaki düğmeye basıp o dosyayı seçin.${dosya.hata?' <span style="color:var(--bad)">'+esc(dosya.hata)+'</span>':''}</span><span><button class="primary" data-act="dosya-ac">Veri dosyasını aç</button></span></div>`;
   else h=`<div class="dosya ${storageOk&&!state.ornek?'info':'bad'}"><span><b>Veri dosyası bağlı değil.</b> Verilerinizin kaybolmaması için ${state.ornek?'veri dosyanızı açın':'bir veri dosyası oluşturun (bir kez)'}; uygulama değişiklikleri bu dosyaya kendisi yazar.${dosya.hata?' <span style="color:var(--bad)">'+esc(dosya.hata)+'</span>':''}</span><span><button class="primary" data-act="dosya-ac">Veri dosyasını aç</button> <button class="ghost" data-act="dosya-olustur">Yeni veri dosyası oluştur</button></span></div>`;
   el.innerHTML=h;
 }
@@ -2129,7 +2104,7 @@ async function dosyadanOku(zorla){
 }
 async function dosyaOlustur(){
   try{
-    const h=await window.showSaveFilePicker({id:'primverileri',startIn:'documents',suggestedName:'prim-verileri.json',types:FS_TIP});
+    const h=await window.showSaveFilePicker({id:'primverileri',startIn:'documents',suggestedName:'prim-'+YIL+'.json',types:FS_TIP});
     await dosyaBagla(h);state.sonDeg=Date.now();yerelKaydet();await dosyayaYaz();render();
   }catch(e){if(e&&e.name!=='AbortError'){dosya.hata=String(e.message||e);guncelDurum();}}
 }
@@ -2248,7 +2223,6 @@ document.addEventListener('click',e=>{
   else if(a==='aktar-toplu'){aktarTopluUygula();return;}
   else if(a==='aktar-pers'){aktarPersUygula();return;}
   else if(a==='aktar-tah'){aktarTahUygula();return;}
-  else if(a==='fiili-eski'){fiiliEskiUygula();return;}
   else if(a==='aktar-geri'){aktarGeriAl();return;}
   else if(a==='dosya-zorla'){if(confirm('Veri dosyasındaki (diğer bilgisayarda girilen) değişiklikler SİLİNECEK ve bu bilgisayarın verisi dosyaya yazılacak. Emin misiniz?')){dosya.durum='bagli';dosya.sonBilinen=null;dosyayaYaz();toast('Dosyanın üzerine yazılıyor.');}return;}
   else if(a==='dosya-olustur'){dosyaOlustur();return;}
@@ -2334,7 +2308,7 @@ document.getElementById('imp').addEventListener('change',e=>{
   rd.readAsText(f);
 });
 
-(function(){const g=document.getElementById('geriYon');if(!g||!/^https?:/.test(location.protocol))return;g.hidden=false;g.addEventListener('click',()=>{try{sessionStorage.setItem('evdek-satis-tab','yonetim');}catch(e){}});})();
+(function(){if(!/^https?:/.test(location.protocol))return;const sc=document.createElement('script');sc.src='menu.js';document.head.appendChild(sc);})();
 /* ---------- erişim: Evdek uygulamalarında yönetici oturumu ---------- */
 (function(){
   if(!/^https?:/.test(location.protocol))return;               // bilgisayardaki dosyadan açılışta yalnızca PIN
