@@ -757,7 +757,7 @@ function vVeri(){
   const stepsHtml=`<div class="steps">${steps.map(x=>`<div class="${x.ok?'ok':'no'}"><b>${x.ok?'Tamam':'Eksik'}: ${x.ad}</b><small>${esc(x.not)}</small></div>`).join('')}</div>
   <p class="note ${eksik?'warn':'good'}">${eksik?`${eksik} adım tamamlanmayı bekliyor. Girdikçe yukarıdaki kutular güncellenir.`:'Bu ayın veri girişi tamam.'}${acik?` Bu ay için Kontrol sekmesinde ${acik} madde ${eksik?'de ':''}bekliyor.`:(eksik?'':' Sonuçları kontrol edip ayı kilitleyebilirsiniz.')}</p>`;
   const cats=m.categories.map((c,i)=>`<tr><td class="l">${inp(`${b}.categories.${i}.ad`,c.ad,{text:1})}</td>
-    <td>${inp(`${b}.categories.${i}.ciro`,c.ciro,{min:0})}</td><td style="width:130px">${typeof c.brut==='number'?`<div class="calc">${c.ciroH>0?pct(c.brut/c.ciroH,1):'-'}<small style="display:block;font-weight:400">ürün bazlı${c.malsiz>0?', maliyetsiz '+pct(c.malsiz/(c.ciroH||1),0):''}</small></div>`:inp(`${b}.categories.${i}.marj`,c.marj,{scale:100,min:0,max:100,dec:3})}</td>
+    <td>${inp(`${b}.categories.${i}.ciro`,c.ciro,{min:0})}</td><td style="width:130px">${typeof c.brut==='number'?`<div class="calc">${c.ciroH>0?pct(c.brut/c.ciroH,1):'-'}<small style="display:block;font-weight:400">ürün bazlı${c.malsiz>0?', maliyetsiz '+pct(c.malsiz/(c.ciroH||1),0):''}${c.sinir>0?', %100 sınırı '+pct(c.sinir/(c.ciroH||1),0):''}</small></div>`:inp(`${b}.categories.${i}.marj`,c.marj,{scale:100,min:0,max:100,dec:3})}</td>
     <td>${fmt(katBrut(c))}</td><td>${LOCK?'':`<button class="del" data-act="del-cat" data-i="${i}" title="Satırı sil" aria-label="Satırı sil">×</button>`}</td></tr>`).join('');
   const pers=m.personel.map((p,i)=>{
     const k=r.kisiler[i];
@@ -812,7 +812,7 @@ function vVeri(){
   </div></section>
   ${devirHtml}
   <section class="card"><div class="chead"><h2>Kategoriler</h2>${LOCK?'':'<button class="ghost" data-act="add-cat">Kategori ekle</button>'}</div>
-  <p class="hint">${m.categories.some(c=>typeof c.brut==='number')?'Brüt kâr ürün bazında hesaplanır: ERP12 raporundaki her satışın KDV hariç tutarından, satış tarihindeki alış fiyatı düşülür. Maliyeti olmayan ürünlerde kâr en fazla %100 sayılır (maliyet = satışın yarısı). Ciro sütunu rapordaki tutardır (KDV dahil).':'Brüt kâr, her kategorinin cirosu ile marjının çarpımından hesaplanır.'+marjNot} Excel'den kopyaladığınız sayıları olduğu gibi yapıştırabilirsiniz.</p>
+  <p class="hint">${m.categories.some(c=>typeof c.brut==='number')?'Brüt kâr ürün bazında hesaplanır: ERP12 raporundaki her satışın KDV hariç tutarından, satış tarihindeki alış fiyatı düşülür. Bir üründen en fazla maliyeti kadar kâr sayılır (kâr en fazla %100, marj en fazla %50); maliyeti olmayan ya da eski maliyetle bu sınırı aşan ürünlerde maliyet satışın yarısı kabul edilir. Ciro sütunu rapordaki tutardır (KDV dahil).':'Brüt kâr, her kategorinin cirosu ile marjının çarpımından hesaplanır.'+marjNot} Excel'den kopyaladığınız sayıları olduğu gibi yapıştırabilirsiniz.</p>
   <div class="scroll"><table><thead><tr><th>Kategori</th><th>Ciro</th><th>Marj (%)</th><th>Brüt kâr</th><th></th></tr></thead><tbody>${cats}</tbody>
   <tfoot><tr><th>Toplam</th><td>${fmt(r.ciro)}</td><td>${(()=>{const h=sum(m.categories.map(c=>typeof c.brut==='number'?(c.ciroH||0):0));return h>0?pct(r.brut/h,1)+' <small>(KDV hariç satışa göre)</small>':(r.ciro>0?pct(r.brut/r.ciro,1):'-');})()}</td><td>${fmt(r.brut)}</td><td></td></tr></tfoot></table></div>
 </section>
@@ -1301,7 +1301,8 @@ function cariCoz(rows,hdr){
     const mj=((P.marj[t.ay]=P.marj[t.ay]||{})[kk]=P.marj[t.ay][kk]||{ciro:0,kaps:0,mal:0});
     mj.ciro+=sat;if(alis>0){mj.kaps+=sat;mj.mal+=qty*alis;}
     {const h=sat/(1+rate),muh=/MUHTEL[İI]F/.test((r[ix('Adı')]||'').toLocaleUpperCase('tr-TR')),bil=alis>0&&!muh;
-     mj.h=(mj.h||0)+h;mj.c=(mj.c||0)+(bil?qty*alis:h/2);if(!bil)mj.u=(mj.u||0)+h;}
+     let c=bil?qty*alis:h/2;if(bil&&(h>0?c<h/2:(h<0&&c>h/2))){c=h/2;mj.k=(mj.k||0)+h;}
+     mj.h=(mj.h||0)+h;mj.c=(mj.c||0)+c;if(!bil)mj.u=(mj.u||0)+h;}
     P.satir++;
   }
   return P;
@@ -1465,7 +1466,7 @@ function aktarHesap(){
 function urunBrut(ay,k,P){
   if(YIL<=2026)return null;P=P||(AKTAR.dosyalar.cari&&AKTAR.dosyalar.cari.p);if(!P||!P.marj||!P.marj[ay])return null;
   const x=P.marj[ay][k];if(!x)return {brut:0,ciroH:0,malsiz:0};if(x.h==null)return null;
-  return {brut:Math.round((x.h-x.c)*100)/100,ciroH:Math.round(x.h*100)/100,malsiz:Math.round((x.u||0)*100)/100};
+  return {brut:Math.round((x.h-x.c)*100)/100,ciroH:Math.round(x.h*100)/100,malsiz:Math.round((x.u||0)*100)/100,sinir:Math.round((x.k||0)*100)/100};
 }
 function aktarUygula(){
   const H=aktarHesap();if(!H.uygulanabilir){toast('Önce engelleri giderin.');return;}
@@ -2340,7 +2341,7 @@ document.getElementById('imp').addEventListener('change',e=>{
 render();
 dosyaBaslat();
 kopruOku();
-document.getElementById('surum').textContent=YIL+' · sürüm 29';
+document.getElementById('surum').textContent=YIL+' · sürüm 30';
 </script>
 </body>
 </html>
