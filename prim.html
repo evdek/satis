@@ -277,7 +277,7 @@ function calcMonth(m,cmap,prev,mi,months){
   const s=m.settings;
   const sabit=sabitOf(s);
   const ciro=sum(m.categories.map(c=>c.ciro));
-  const brut=sum(m.categories.map(c=>c.ciro*c.marj));
+  const brut=sum(m.categories.map(katBrut));
   const primOncesi=brut-sabit;
   const fazla=primOncesi-s.minNetKar;
   const havuz=fazla>0?fazla*s.primOran:0;
@@ -525,6 +525,7 @@ function seed(){
 function varsFor(){return [];}
 
 function migrate(s){
+  Object.values(s.months||{}).forEach(m=>{if(m&&m.settings){if(m.settings.sermaye===undefined)m.settings.sermaye=null;if(m.settings.sermayeOran==null)m.settings.sermayeOran=0.017;}});
   if((s.v||1)<3){
     Object.keys(s.months).forEach(k=>{
       const m=s.months[k],st=m.settings;
@@ -756,8 +757,8 @@ function vVeri(){
   const stepsHtml=`<div class="steps">${steps.map(x=>`<div class="${x.ok?'ok':'no'}"><b>${x.ok?'Tamam':'Eksik'}: ${x.ad}</b><small>${esc(x.not)}</small></div>`).join('')}</div>
   <p class="note ${eksik?'warn':'good'}">${eksik?`${eksik} adım tamamlanmayı bekliyor. Girdikçe yukarıdaki kutular güncellenir.`:'Bu ayın veri girişi tamam.'}${acik?` Bu ay için Kontrol sekmesinde ${acik} madde ${eksik?'de ':''}bekliyor.`:(eksik?'':' Sonuçları kontrol edip ayı kilitleyebilirsiniz.')}</p>`;
   const cats=m.categories.map((c,i)=>`<tr><td class="l">${inp(`${b}.categories.${i}.ad`,c.ad,{text:1})}</td>
-    <td>${inp(`${b}.categories.${i}.ciro`,c.ciro,{min:0})}</td><td style="width:110px">${inp(`${b}.categories.${i}.marj`,c.marj,{scale:100,min:0,max:100,dec:3})}</td>
-    <td>${fmt(c.ciro*c.marj)}</td><td>${LOCK?'':`<button class="del" data-act="del-cat" data-i="${i}" title="Satırı sil" aria-label="Satırı sil">×</button>`}</td></tr>`).join('');
+    <td>${inp(`${b}.categories.${i}.ciro`,c.ciro,{min:0})}</td><td style="width:130px">${typeof c.brut==='number'?`<div class="calc">${c.ciroH>0?pct(c.brut/c.ciroH,1):'-'}<small style="display:block;font-weight:400">ürün bazlı${c.malsiz>0?', maliyetsiz '+pct(c.malsiz/(c.ciroH||1),0):''}</small></div>`:inp(`${b}.categories.${i}.marj`,c.marj,{scale:100,min:0,max:100,dec:3})}</td>
+    <td>${fmt(katBrut(c))}</td><td>${LOCK?'':`<button class="del" data-act="del-cat" data-i="${i}" title="Satırı sil" aria-label="Satırı sil">×</button>`}</td></tr>`).join('');
   const pers=m.personel.map((p,i)=>{
     const k=r.kisiler[i];
     return `<tr><td class="l">${inp(`${b}.personel.${i}.ad`,p.ad,{text:1})}</td>
@@ -811,9 +812,9 @@ function vVeri(){
   </div></section>
   ${devirHtml}
   <section class="card"><div class="chead"><h2>Kategoriler</h2>${LOCK?'':'<button class="ghost" data-act="add-cat">Kategori ekle</button>'}</div>
-  <p class="hint">Brüt kâr, her kategorinin cirosu ile marjının çarpımından hesaplanır.${marjNot} Excel'den kopyaladığınız sayıları olduğu gibi yapıştırabilirsiniz.</p>
+  <p class="hint">${m.categories.some(c=>typeof c.brut==='number')?'Brüt kâr ürün bazında hesaplanır: ERP12 raporundaki her satışın KDV hariç tutarından, satış tarihindeki alış fiyatı düşülür. Maliyeti olmayan ürünlerde kâr en fazla %100 sayılır (maliyet = satışın yarısı). Ciro sütunu rapordaki tutardır (KDV dahil).':'Brüt kâr, her kategorinin cirosu ile marjının çarpımından hesaplanır.'+marjNot} Excel'den kopyaladığınız sayıları olduğu gibi yapıştırabilirsiniz.</p>
   <div class="scroll"><table><thead><tr><th>Kategori</th><th>Ciro</th><th>Marj (%)</th><th>Brüt kâr</th><th></th></tr></thead><tbody>${cats}</tbody>
-  <tfoot><tr><th>Toplam</th><td>${fmt(r.ciro)}</td><td>${r.ciro>0?pct(r.brut/r.ciro,1):'-'}</td><td>${fmt(r.brut)}</td><td></td></tr></tfoot></table></div>
+  <tfoot><tr><th>Toplam</th><td>${fmt(r.ciro)}</td><td>${(()=>{const h=sum(m.categories.map(c=>typeof c.brut==='number'?(c.ciroH||0):0));return h>0?pct(r.brut/h,1)+' <small>(KDV hariç satışa göre)</small>':(r.ciro>0?pct(r.brut/r.ciro,1):'-');})()}</td><td>${fmt(r.brut)}</td><td></td></tr></tfoot></table></div>
 </section>
   <section class="card"><h2>Etkinlikler</h2>
   <p class="hint">Bu ay yapılan etkinlik sayısını ve etkinlik başına kişi başı prim tutarını girin. Her çalışana "etkinlik sayısı × tutar" yazılır. Biri tüm etkinliklere katılmadıysa, aşağıdaki çalışan tablosunda "Etkinlik sayısı" hanesine kendi sayısını yazın. Boş bırakılan hane ayın etkinlik sayısını kullanır. Etkinlik primi alacak kişileri çalışan tablosundaki \"Etkinlik primi alır\" kutusu belirler.</p>
@@ -859,7 +860,9 @@ function vAyar(){
   <section class="card"><h3>Prim kuralları</h3>
   <p class="hint">Etkinlik primi, Veri girişi sekmesindeki Etkinlikler bölümünden girilir.</p>
   <div class="grid">
-    ${f('minNetKar','Minimum net kâr','Sabit giderlerden sonra kalması gereken tutar. Üstü fazlalık sayılır.',{min:0})}
+    ${f('sermaye','Bağlı sermaye (₺)','Stok Takip\'teki bağlı sermaye (KDV dahil). Girilirse minimum net kâr bundan hesaplanır.',{nullable:1,min:0,ph:'boş bırak'})}
+    ${f('sermayeOran','Sermayenin aylık getirisi (%)','Varsayılan %1,7: KDV ayrılıp %25 düşülmüş sermayenin aylık net mevduat getirisi',{scale:100,min:0,max:20,dec:3})}
+    ${(Number(s.sermaye)>0)?`<label>Minimum net kâr<small>Bağlı sermaye × aylık getiri. Bunun üstündeki kâr fazlalık sayılır.</small><div class="calc">${fmt(s.minNetKar)}</div></label>`:f('minNetKar','Minimum net kâr','Sabit giderlerden sonra kalması gereken tutar. Üstü fazlalık sayılır.',{min:0})}
     ${f('primOran','Prim oranı (%)','Fazlalığın prim havuzuna ayrılan kısmı',{scale:100,min:0,max:100,dec:3})}
     ${f('rolKatsayi','Kıdem başına rol puanı artışı','Rol puanı = 1 + bu değer × kıdem yılı (en çok tavan yıl kadar)',{min:0,max:1,dec:3})}
     ${f('kidemTavan','Kıdem tavanı (yıl)','Bu yıldan sonrası rol puanını artırmaz. Boşsa sınırsız.',{nullable:1,min:0,max:50,dec:0,ph:'sınırsız'})}
@@ -1273,6 +1276,7 @@ function raporTuru(h){
 const adNorm=x=>String(x||'').toLocaleUpperCase('tr-TR').replace(/\s+/g,' ').trim();
 const nm=x=>{const v=parseFloat(String(x==null?'':x).replace(/,/g,'').trim());return isFinite(v)?v:0;};
 const tarihAyrisim=x=>{const d=String(x||'').trim().split(' ')[0].split('.');return {g:parseInt(d[0],10),ay:parseInt(d[1],10),yil:parseInt(d[2],10)};};
+const katBrut=c=>(typeof c.brut==='number')?c.brut:c.ciro*c.marj;
 function cariCoz(rows,hdr){
   const ix=n=>hdr.indexOf(n);
   const P={satir:0,aylar:{},belge:{},supheli:{},neg:{adet:0,tutar:0},marj:{},disYil:0};
@@ -1296,6 +1300,8 @@ function cariCoz(rows,hdr){
     const qty=nm(r[ix('Çıkış')])-nm(r[ix('Giriş')]),alis=nm(r[ix('Belge tarihindeki alış fiyatı')]);
     const mj=((P.marj[t.ay]=P.marj[t.ay]||{})[kk]=P.marj[t.ay][kk]||{ciro:0,kaps:0,mal:0});
     mj.ciro+=sat;if(alis>0){mj.kaps+=sat;mj.mal+=qty*alis;}
+    {const h=sat/(1+rate),muh=/MUHTEL[İI]F/.test((r[ix('Adı')]||'').toLocaleUpperCase('tr-TR')),bil=alis>0&&!muh;
+     mj.h=(mj.h||0)+h;mj.c=(mj.c||0)+(bil?qty*alis:h/2);if(!bil)mj.u=(mj.u||0)+h;}
     P.satir++;
   }
   return P;
@@ -1456,11 +1462,16 @@ function aktarHesap(){
   H.eslemeAd=eslemeAd;H.c=c;H.pe=pe;H.t=t;H.a0=a0;
   return H;
 }
+function urunBrut(ay,k,P){
+  if(YIL<=2026)return null;P=P||(AKTAR.dosyalar.cari&&AKTAR.dosyalar.cari.p);if(!P||!P.marj||!P.marj[ay])return null;
+  const x=P.marj[ay][k];if(!x)return {brut:0,ciroH:0,malsiz:0};if(x.h==null)return null;
+  return {brut:Math.round((x.h-x.c)*100)/100,ciroH:Math.round(x.h*100)/100,malsiz:Math.round((x.u||0)*100)/100};
+}
 function aktarUygula(){
   const H=aktarHesap();if(!H.uygulanabilir){toast('Önce engelleri giderin.');return;}
   const ay=AKTAR.ay,m=state.months[ay],O=H.onizleme;
   const onceki={categories:JSON.parse(JSON.stringify(m.categories)),personel:m.personel.map(p=>({id:p.id,satis:p.satis})),tahsilat:JSON.parse(JSON.stringify(m.tahsilat))};
-  const yeniKat=STD_KAT.map(k=>{const e=m.categories.find(x=>x.ad===k);return {id:e?e.id:uid(),ad:k,ciro:Math.round((H.a0.kat[k]||0)*100)/100,marj:e?e.marj:marjVarsayim(ay,k)};});
+  const yeniKat=STD_KAT.map(k=>{const e=m.categories.find(x=>x.ad===k);return Object.assign({id:e?e.id:uid(),ad:k,ciro:Math.round((H.a0.kat[k]||0)*100)/100,marj:e?e.marj:marjVarsayim(ay,k)},urunBrut(ay,k)||{});});
   m.categories=yeniKat;
   O.kisi.forEach(k=>{const p=m.personel.find(x=>x.id===k.id);if(p)p.satis=Math.round(k.yeni*100)/100;});
   if(H.t&&O.tah){m.tahsilat.planlanan=Math.round(O.tah.yeniPlan*100)/100;m.tahsilat.yapilan=Math.round(O.tah.yeniYap*100)/100;m.tahsilat.oran=null;}
@@ -1483,7 +1494,7 @@ function aktarGeriAl(){
 
 const farkHtml=(a,b)=>{const d=b-a;return Math.abs(d)<0.005?'<span class="hint" style="margin:0">aynı</span>':`<span class="delta ${d>0?'up':'down'}">${signed(d,fmt)}</span>`;};
 function aktarKatListe(m,ay,A){
-  return STD_KAT.map(k=>{const e=m.categories.find(x=>x.ad===k);return {id:e?e.id:uid(),ad:k,ciro:Math.round((A.kat[k]||0)*100)/100,marj:e?e.marj:marjVarsayim(ay,k)};});
+  return STD_KAT.map(k=>{const e=m.categories.find(x=>x.ad===k);return Object.assign({id:e?e.id:uid(),ad:k,ciro:Math.round((A.kat[k]||0)*100)/100,marj:e?e.marj:marjVarsayim(ay,k)},urunBrut(ay,k)||{});});
 }
 function aktarTopluHesap(){
   const c=AKTAR.dosyalar.cari&&AKTAR.dosyalar.cari.p;if(!c)return null;
@@ -2267,7 +2278,9 @@ document.addEventListener('change',e=>{
     }
   }else v=el.value;
   const eski=getPath(path);
-  setPath(path,v);logDeg(path,eski,v);save();renderKeepFocus();
+  setPath(path,v);logDeg(path,eski,v);
+  {const sm=/^(months\.\d+\.settings)\.(sermaye|sermayeOran)$/.exec(path);if(sm){const st=getPath(sm[1]);if(Number(st.sermaye)>0){const yeni=Math.round(Number(st.sermaye)*(Number(st.sermayeOran)||0));logDeg(sm[1]+'.minNetKar',st.minNetKar,yeni);st.minNetKar=yeni;}}}
+  save();renderKeepFocus();
 });
 document.addEventListener('focusin',e=>{const el=e.target;if(el.matches&&el.matches('input[data-num]'))setTimeout(()=>el.select(),0);});
 document.addEventListener('keydown',e=>{
@@ -2327,7 +2340,7 @@ document.getElementById('imp').addEventListener('change',e=>{
 render();
 dosyaBaslat();
 kopruOku();
-document.getElementById('surum').textContent=YIL+' · sürüm 28';
+document.getElementById('surum').textContent=YIL+' · sürüm 29';
 </script>
 </body>
 </html>
