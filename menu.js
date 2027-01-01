@@ -5,8 +5,7 @@
   var APPS = [
     { href: "./", ic: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>', ad: "Satış", alt: "Yeni satış, satışlarım" },
     { href: "sayim.html", ic: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>', ad: "Stok Sayım", alt: "Sayım programı" },
-    { href: "stok-takip.html", ic: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', ad: "Stok Takip", alt: "Kampanyalar, stok", yonetici: true },
-    { href: "prim.html", ic: '<circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/>', ad: "Prim", alt: "Personel primleri", yonetici: true, varsa: true }
+    { href: "stok-takip.html", ic: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', ad: "Stok Takip", alt: "Kampanyalar, stok", yonetici: true }
   ];
   var sayfa = (location.pathname.split("/").pop() || "index.html");
   var css = document.createElement("style");
